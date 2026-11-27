@@ -1,0 +1,118 @@
+﻿"""Build Windows x64 with 64-bit Python 3.9-3.12, Pillow and the .NET Framework compiler."""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
+import msilib as m
+from msilib import schema, sequence
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parent
+BUILD = ROOT / "build"
+APP = BUILD / "app"
+DIST = BUILD / "release"
+SDK = Path.home() / ".nuget/packages/microsoft.web.webview2/1.0.2792.45"
+args = argparse.ArgumentParser()
+args.add_argument("--sdk", type=Path, default=SDK)
+args.add_argument("--package", action="store_true", help="also bundle the downloaded Microsoft runtimes")
+cfg = args.parse_args()
+os.chdir(ROOT)
+for folder in (APP, DIST, BUILD / "temp"):
+    folder.mkdir(parents=True, exist_ok=True)
+tempfile.tempdir = str(BUILD / "temp")
+csc = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+sdk = cfg.sdk
+icon = BUILD / "studio.ico"
+im = Image.new("RGBA", (256, 256))
+d = ImageDraw.Draw(im)
+d.rounded_rectangle((6, 6, 250, 250), radius=50, fill="#114e49")
+d.rounded_rectangle((37, 58, 219, 197), radius=12, fill="#f9f5dd")
+d.rounded_rectangle((47, 89, 209, 187), radius=5, fill="#1d6b61")
+for x in (52, 66):
+    d.ellipse((x, 71, x+6, 77), fill="#1d6b61")
+for line in [[(96,118),(75,138),(96,158)],[(160,118),(181,138),(160,158)],[(139,109),(117,167)]]:
+    d.line(line, fill="#f9f5dd", width=10, joint="curve")
+im.save(icon, sizes=[(i,i) for i in (16,24,32,48,64,128,256)])
+
+sdk_lib = sdk / "lib/net462"
+libs = ["Microsoft.Web.WebView2.Core", "Microsoft.Web.WebView2.WinForms"]
+def compile_cs(output, sources, refs):
+    subprocess.run([str(csc), "/nologo", "/optimize+", "/platform:x64", "/target:winexe",
+                    "/win32icon:"+str(icon), "/out:"+str(output)] +
+                   ["/reference:"+str(ref)+".dll" for ref in refs] + sources, check=True)
+compile_cs(APP/"OfflineHtmlStudio.exe", ["Program.cs","LocalProject.cs","Studio.cs"],
+           ["System.Windows.Forms","System.Drawing","System.IO.Compression","System.IO.Compression.FileSystem",
+            "System.Web.Extensions",csc.parent/"WPF/WindowsBase"]+[sdk_lib/name for name in libs])
+for name in libs:
+    shutil.copy2(sdk_lib/(name+".dll"),APP)
+shutil.copy2(sdk/"runtimes/win-x64/native/WebView2Loader.dll",APP)
+for doc in ("LICENSE.txt","NOTICE.txt"):
+    shutil.copy2(sdk/doc,APP/("WebView2-"+doc))
+shutil.copytree(ROOT.parent/"app/src/main/assets/demo",APP/"demo",dirs_exist_ok=True)
+compile_cs(BUILD/"Setup.exe",["Setup.cs"],["System.Windows.Forms"])
+msi = DIST/"OfflineHtmlStudio-Windows-x64.msi"
+db = m.init_database(str(msi),schema,"Offline HTML Studio","{B48989DC-FC63-4F1C-9CC7-226DC0D8DD16}",
+                     "1.0.0","Zvi-Dorsz-Zion")
+# Per-user, compressed package. The installer never changes the user's default browser.
+si = db.GetSummaryInformation(5)
+si.SetProperty(m.PID_WORDCOUNT,10)
+si.Persist()
+m.add_data(db,"Property",[("ALLUSERS","2"),("MSIINSTALLPERUSER","1"),
+           ("ARPURLINFOABOUT","https://github.com/Zvi-Dorsz-Zion/OfflineHtmlStudio")])
+m.add_data(db,"LaunchCondition",[("Installed OR VersionNT64","64-bit Windows is required.")])
+for name in ("InstallExecuteSequence","AdminExecuteSequence","AdvtExecuteSequence"):
+    m.add_data(db,name,getattr(sequence,name))
+# Provide only standard UI actions, without references to custom dialogs.
+m.add_data(db,"InstallUISequence",[(a,c,n) for a,c,n in sequence.InstallUISequence if n>0])
+cab = m.CAB("Payload")
+feature = m.Feature(db,"Studio","HTML Studio","Offline HTML Studio",0,1)
+base = m.Directory(db,cab,None,str(APP),"TARGETDIR","SourceDir",0)
+local = m.Directory(db,cab,base,"","LocalAppDataFolder",".",0)
+programs = m.Directory(db,cab,local,"","Programs","Programs",0)
+folder = m.Directory(db,cab,programs,"","INSTALLDIR","HTMLSTU~1|OfflineHtmlStudio",0)
+demo = m.Directory(db,cab,folder,"demo","Demo","demo",0)
+menu = m.Directory(db,cab,base,"","ProgramMenuFolder",".",0)
+for dest, files in [(folder,APP.iterdir()),(demo,(APP/"demo").iterdir())]:
+    for f in sorted(files):
+        if not f.is_file(): continue
+        ident = m.make_id("C_"+f.name)
+        dest.start_component(ident,feature,0,f.name)
+        dest.add_file(f.name)
+app_component = m.make_id("C_OfflineHtmlStudio.exe")
+m.add_data(db,"Shortcut",[("AppShortcut",menu.logical,"HTMLSTU~1|Offline HTML Studio",app_component,
+           "[INSTALLDIR]OfflineHtmlStudio.exe",None,"Offline HTML Studio",None,None,None,1,"INSTALLDIR")])
+key = r"Software\Classes"
+progid = "OfflineHtmlStudio.Document"
+rows = [("DocName",1,key+"\\"+progid,None,"Offline HTML Studio",app_component),
+        ("DocIcon",1,key+"\\"+progid+r"\DefaultIcon",None,"[INSTALLDIR]OfflineHtmlStudio.exe,0",app_component),
+        ("DocCommand",1,key+"\\"+progid+r"\shell\open\command",None,'"[INSTALLDIR]OfflineHtmlStudio.exe" "%1"',app_component)]
+for ext in ("html","htm","zip"):
+    rows.append(("OpenWith"+ext,1,key+"\\."+ext+r"\OpenWithProgids",progid,"",app_component))
+m.add_data(db,"Registry",rows)
+cab.commit(db)
+db.Commit()
+del db
+
+if cfg.package:
+    runtime = BUILD/"package/MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
+    engines = list((BUILD/"fixed").rglob("msedgewebview2.exe"))
+    if len(engines)!=1 or not runtime.exists():
+        raise SystemExit("Supply the official x64 Evergreen installer and expanded Fixed Version engine under build first.")
+    for executable in (runtime,engines[0]):
+        subprocess.run(["powershell","-NoProfile","-Command",
+            "$s=Get-AuthenticodeSignature -LiteralPath '"+str(executable).replace("'","''")+
+            "'; if($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation'){exit 1}"],check=True)
+    with ZipFile(DIST/"OfflineHtmlStudio-Windows-x64-OfflineSetup.zip","w",ZIP_STORED) as z:
+        for f in [msi,runtime,BUILD/"Setup.exe"]:
+            z.write(f,f.name)
+    with ZipFile(DIST/"OfflineHtmlStudio-Windows-x64-Portable.zip","w",ZIP_DEFLATED,compresslevel=3) as z:
+        z.writestr("portable.ini","portable=1\n")
+        for f in APP.rglob("*"):
+            if f.is_file(): z.write(f,f.relative_to(APP))
+        engine = engines[0].parent
+        for f in engine.rglob("*"):
+            if f.is_file(): z.write(f,Path("Runtime")/f.relative_to(engine))
+print("Built",msi)
