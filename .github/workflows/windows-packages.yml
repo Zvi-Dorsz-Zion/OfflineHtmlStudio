@@ -1,0 +1,77 @@
+﻿name: Windows offline packages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - name: Prepare build tools
+        shell: pwsh
+        run: |
+          python -m pip install Pillow==10.4.0
+          if ($LASTEXITCODE) { throw "Pillow installation failed" }
+          nuget install Microsoft.Web.WebView2 -Version 1.0.2792.45 -Source https://api.nuget.org/v3/index.json -OutputDirectory windows/build/sdk -NonInteractive
+          if ($LASTEXITCODE) { throw "WebView2 SDK download failed" }
+      - name: Fetch Microsoft offline distributions
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path windows/build/package,windows/build/fixed | Out-Null
+          curl.exe --fail --silent --show-error --location --retry 3 --output windows/build/package/MicrosoftEdgeWebView2RuntimeInstallerX64.exe 'https://go.microsoft.com/fwlink/p/?LinkId=2124701'
+          if ($LASTEXITCODE) { throw "Evergreen download failed" }
+          $url = 'https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/4fe269a2-de5a-488b-b6a0-9d9a42d641b8/Microsoft.WebView2.FixedVersionRuntime.158.0.4370.45.x64.cab'
+          curl.exe --fail --silent --show-error --location --retry 3 --output windows/build/engine.cab $url
+          if ($LASTEXITCODE) { throw "Fixed runtime download failed" }
+          if ((Get-FileHash windows/build/engine.cab).Hash -ne 'a7d41bc8b51f5594130113c8e218742a2762fbc74c4ee4c2a4e59b9ec172aff5') { throw "Unexpected fixed runtime digest" }
+          expand.exe windows/build/engine.cab '-F:*' windows/build/fixed | Out-Null
+          if ($LASTEXITCODE) { throw "Fixed runtime extraction failed" }
+      - name: Build the installer and portable distribution
+        shell: pwsh
+        run: |
+          $sdk = (Resolve-Path windows/build/sdk/Microsoft.Web.WebView2.1.0.2792.45).Path
+          python windows/build_windows.py --sdk $sdk --package
+          if ($LASTEXITCODE) { throw "Build failed" }
+      - name: Verify the portable ZIP with its bundled browser
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'studio-portable'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          tar -xf windows/build/release/OfflineHtmlStudio-Windows-x64-Portable.zip -C $dir
+          if ($LASTEXITCODE) { throw "Portable extraction failed" }
+          ./windows/tests/run.ps1 -AppDir $dir
+      - name: Check the MSI installation and Explorer registration
+        shell: pwsh
+        run: |
+          $msi = (Resolve-Path windows/build/release/*.msi).Path
+          $process = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "MSI installation returned $($process.ExitCode)" }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs/OfflineHtmlStudio/OfflineHtmlStudio.exe'
+          if (!(Test-Path -LiteralPath $app)) { throw "Installed executable missing" }
+          foreach ($ext in 'html','htm','zip') {
+            $key = Get-Item "HKCU:\Software\Classes\.$ext\OpenWithProgids"
+            if ($key.GetValueNames() -notcontains 'OfflineHtmlStudio.Document') {throw "Open with registration missing for $ext"}
+          }
+          $process = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -PassThru -Wait
+          if ($process.ExitCode -ne 0 -or (Test-Path -LiteralPath $app)) { throw "MSI uninstall failed" }
+      - name: Attach verified files to the draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = gh release view windows-v1.0.0 --json isDraft | ConvertFrom-Json
+          if (!$release.isDraft) {throw 'Expected an existing draft'}
+          $files = @(Get-ChildItem windows/build/release -File | ForEach-Object FullName)
+          if ($files.Count -ne 3) {throw 'Expected three packages'}
+          gh release upload windows-v1.0.0 @files
+          if ($LASTEXITCODE) {throw 'Asset upload failed'}
+          $files | ForEach-Object { Get-FileHash $_ | Select-Object Hash,Path }
