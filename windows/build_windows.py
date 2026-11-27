@@ -102,7 +102,7 @@ if cfg.package:
     if len(engines)!=1 or not runtime.exists():
         raise SystemExit("Supply the official x64 Evergreen installer and expanded Fixed Version engine under build first.")
     for executable in (runtime,engines[0]):
-        subprocess.run(["powershell","-NoProfile","-Command",
+        subprocess.run([shutil.which("pwsh") or "powershell","-NoProfile","-Command",
             "$s=Get-AuthenticodeSignature -LiteralPath '"+str(executable).replace("'","''")+
             "'; if($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation'){exit 1}"],check=True)
     with ZipFile(DIST/"OfflineHtmlStudio-Windows-x64-OfflineSetup.zip","w",ZIP_STORED) as z:
