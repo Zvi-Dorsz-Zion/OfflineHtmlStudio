@@ -43,7 +43,7 @@ def compile_cs(output, sources, refs):
     subprocess.run([str(csc), "/nologo", "/optimize+", "/platform:x64", "/target:winexe",
                     "/win32icon:"+str(icon), "/out:"+str(output)] +
                    ["/reference:"+str(ref)+".dll" for ref in refs] + sources, check=True)
-compile_cs(APP/"OfflineHtmlStudio.exe", ["Program.cs","LocalProject.cs","Studio.cs"],
+compile_cs(APP/"OfflineHtmlStudio.exe", ["Program.cs","LocalProject.cs","Studio.cs","ProjectPane.cs"],
            ["System.Windows.Forms","System.Drawing","System.IO.Compression","System.IO.Compression.FileSystem",
             "System.Web.Extensions",csc.parent/"WPF/WindowsBase"]+[sdk_lib/name for name in libs])
 for name in libs:
@@ -52,10 +52,11 @@ shutil.copy2(sdk/"runtimes/win-x64/native/WebView2Loader.dll",APP)
 for doc in ("LICENSE.txt","NOTICE.txt"):
     shutil.copy2(sdk/doc,APP/("WebView2-"+doc))
 shutil.copytree(ROOT.parent/"app/src/main/assets/demo",APP/"demo",dirs_exist_ok=True)
-compile_cs(BUILD/"Setup.exe",["Setup.cs"],["System.Windows.Forms"])
+compile_cs(BUILD/"Setup.exe",["Setup.cs"],["System.Windows.Forms","System.Drawing"])
+shutil.copy2(BUILD/"Setup.exe",APP/"InstallResult.exe")
 msi = DIST/"OfflineHtmlStudio-Windows-x64.msi"
-db = m.init_database(str(msi),schema,"Offline HTML Studio","{B48989DC-FC63-4F1C-9CC7-226DC0D8DD16}",
-                     "1.0.0","Zvi-Dorsz-Zion")
+db = m.init_database(str(msi),schema,"Offline HTML Studio","{796220D2-F041-42ED-9AF9-5BFD5DA80B3A}",
+                     "1.1.0","Zvi-Dorsz-Zion")
 # Per-user, compressed package. The installer never changes the user's default browser.
 si = db.GetSummaryInformation(5)
 si.SetProperty(m.PID_WORDCOUNT,10)
@@ -63,8 +64,21 @@ si.Persist()
 m.add_data(db,"Property",[("ALLUSERS","2"),("MSIINSTALLPERUSER","1"),
            ("ARPURLINFOABOUT","https://github.com/Zvi-Dorsz-Zion/OfflineHtmlStudio")])
 m.add_data(db,"LaunchCondition",[("Installed OR VersionNT64","64-bit Windows is required.")])
+# Version 1.0 shipped without an UpgradeCode. Include it in the removal list
+# when Windows Installer finds its per-user uninstall registration.
+upgrade_code="{B911F546-BC95-474B-8B5F-B17FB56B09EF}"
+legacy="{B48989DC-FC63-4F1C-9CC7-226DC0D8DD16}"
+m.add_data(db,"Property",[("UpgradeCode",upgrade_code),("SecureCustomProperties","OLDERSTUDIO;LEGACYSTUDIO")])
+m.add_data(db,"Upgrade",[(upgrade_code,None,"1.1.0",None,0,None,"OLDERSTUDIO")])
+m.add_data(db,"RegLocator",[("PriorVersion",1,r"Software\Microsoft\Windows\CurrentVersion\Uninstall" + "\\" + legacy,"DisplayVersion",18)])
+m.add_data(db,"AppSearch",[("LEGACYSTUDIO","PriorVersion")])
+m.add_data(db,"CustomAction",[("IncludeLegacy",51,"OLDERSTUDIO",legacy)])
 for name in ("InstallExecuteSequence","AdminExecuteSequence","AdvtExecuteSequence"):
-    m.add_data(db,name,getattr(sequence,name))
+    rows=getattr(sequence,name)
+    if name=="InstallExecuteSequence":
+        rows=[row for row in rows if row[0]!="RemoveExistingProducts"]
+        rows += [("IncludeLegacy","LEGACYSTUDIO AND NOT Installed",1490),("RemoveExistingProducts",None,1510)]
+    m.add_data(db,name,rows)
 # Provide only standard UI actions, without references to custom dialogs.
 m.add_data(db,"InstallUISequence",[(a,c,n) for a,c,n in sequence.InstallUISequence if n>0])
 cab = m.CAB("Payload")
@@ -92,6 +106,11 @@ rows = [("DocName",1,key+"\\"+progid,None,"Offline HTML Studio",app_component),
 for ext in ("html","htm","zip"):
     rows.append(("OpenWith"+ext,1,key+"\\."+ext+r"\OpenWithProgids",progid,"",app_component))
 m.add_data(db,"Registry",rows)
+m.add_data(db,"CustomAction",[("ShowInstallResult",18,"InstallResult.exe","--finished")])
+m.add_data(db,"InstallUISequence",[("ShowInstallResult",'UILevel >= 4 AND NOT (REMOVE~="ALL")',1400)])
+m.add_data(db,"Binary",[("InstallNotice",m.Binary(str(BUILD/"Setup.exe")))])
+m.add_data(db,"CustomAction",[("CancelledNotice",2,"InstallNotice","--cancelled"),("FailureNotice",2,"InstallNotice","--failed")])
+m.add_data(db,"InstallUISequence",[("CancelledNotice","UILevel >= 4",-2),("FailureNotice","UILevel >= 4",-3)])
 cab.commit(db)
 db.Commit()
 del db

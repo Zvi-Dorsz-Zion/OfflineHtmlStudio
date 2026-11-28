@@ -1,6 +1,6 @@
-﻿# סטודיו HTML ל־Windows
+# סטודיו HTML ל־Windows
 
-[הורדות לגרסה 1.0](https://github.com/Zvi-Dorsz-Zion/OfflineHtmlStudio/releases/tag/windows-v1.0.0)
+[הורדות לגרסה העדכנית](https://github.com/Zvi-Dorsz-Zion/OfflineHtmlStudio/releases/latest)
 
 התוכנה מיועדת ל־Windows 10 או 11 במהדורת x64 עם ‎.NET Framework 4.7.2 ומעלה.
 
@@ -13,6 +13,8 @@
 כדי להעביר את הגרסה הניידת עם הנתונים, סוגרים אותה ומעתיקים את כל התיקייה. לפרויקט נייד כדאי לשמור גם את קובצי המקור באותו כונן. חלצו את מנוע התצוגה לכונן מקומי או USB. ב־Windows 10 עם NTFS, ההפעלה הראשונה מעניקה לרכיבי התצוגה הרשאות קריאה והרצה בתיקיית המנוע. [הוראות Microsoft למנוע הנייד](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution#the-fixed-version-runtime-distribution-mode)
 
 ## שימוש
+
+אפשר לגרור כמה קבצים יחד לספרייה או לסרגל. כל קובץ נפתח בכרטיסייה משלו. ＋ פותח ספרייה חדשה, × סוגר כרטיסייה ו־Ctrl+Shift+T מחזיר את האחרונה שנסגרה. בסיום ההתקנה אפשר לבחור „פתח עכשיו” או „סיום”.
 
 - גוררים קובץ, תיקייה או ZIP למסך הספרייה או לסרגל העליון. אפשר גם לפתוח דרך הכפתורים.
 - כשפותחים תיקייה, דף בשם `index.html` או `index.htm` בתיקייה הראשית מקבל עדיפות. בלחיצה על „דפים” אפשר לבחור דף אחר.

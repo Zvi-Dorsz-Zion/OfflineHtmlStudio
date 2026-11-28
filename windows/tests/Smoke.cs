@@ -13,7 +13,7 @@ static class Smoke {
     static Type studio;
     static string result;
     static BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
-    static object Field(string name) { return studio.GetField(name,flags).GetValue(form); }
+    static object Field(string name) { var pane=studio.GetProperty("ActivePane",flags).GetValue(form,null);return pane==null?null:pane.GetType().GetField(name,flags).GetValue(pane); }
     static object Call(string name,params object[] args) { return studio.GetMethod(name,flags).Invoke(form,args); }
     static async Task Until(Func<Task<bool>> test, string label) {
         var clock=Stopwatch.StartNew();
@@ -56,16 +56,25 @@ static class Smoke {
                     throw new Exception("storage");
                 await core.ExecuteScriptAsync("fetch('https://outside.invalid/test').then(r=>document.body.dataset.block=r.status).catch(()=>document.body.dataset.block='denied')");
                 await Until(async ()=> await core.ExecuteScriptAsync("['403','denied'].includes(document.body.dataset.block)")=="true","external request denied");
-                Call("ToggleLog");
+                var pane=studio.GetProperty("ActivePane",flags).GetValue(form,null);
+                pane.GetType().GetMethod("ToggleLog",flags).Invoke(pane,null);
                 var log=(TextBox)Field("journal");
                 if(!log.Text.Contains("diagnostic-test")) throw new Exception("missing JS log");
                 File.WriteAllText(Path.Combine(site,"value.json"),"{\"name\":\"reloaded\"}");
                 await Until(async ()=>await core.ExecuteScriptAsync("document.title")=="\"reloaded\"","live reload after save");
-                await (Task)Call("OpenProject",zip);
+                await core.ExecuteScriptAsync("document.body.appendChild(document.createElement('textarea')).value='unsaved'");
+                var original=core;
+                await (Task)Call("OpenFiles",(object)new string[]{zip,site});
+                var tabs=(TabControl)studio.GetField("tabs",flags).GetValue(form);
+                if(tabs.TabCount!=3) throw new Exception("multi-file tabs");
+                tabs.SelectedIndex=1;core=(CoreWebView2)Field("core");
                 await Until(async ()=>await core.ExecuteScriptAsync("document.title")=="\"module-ready\"","ZIP import");
                 if(await core.ExecuteScriptAsync("localStorage.getItem('smoke')")!="null") throw new Exception("origin isolation");
-                await (Task)Call("OpenProject",site);
-                await Until(async ()=>await core.ExecuteScriptAsync("localStorage.smoke")=="\"stored\"","project storage persisted");
+                tabs.SelectedIndex=0;
+                Call("CloseTab",tabs.SelectedTab);
+                Call("Shortcut",Keys.Control|Keys.Shift|Keys.T);
+                if(Field("core")!=original || tabs.TabCount!=3) throw new Exception("reopen tab");
+                await Until(async ()=>await original.ExecuteScriptAsync("document.querySelector('textarea').value")=="\"unsaved\"","live form preserved on switch and reopen");
                 File.AppendAllText(result,"PASS "+core.Environment.BrowserVersionString+Environment.NewLine);
                 code=0;
             } catch(Exception e) {File.AppendAllText(result,e.ToString());}

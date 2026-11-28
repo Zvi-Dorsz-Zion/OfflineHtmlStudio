@@ -1,9 +1,29 @@
-﻿name: Windows offline packages
+name: Windows offline packages
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  android-tabs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch signed Android package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download studio-1.2 -p '*.apk' -D /tmp/studio-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          script: python3 app/test_tabs.py
   package:
     runs-on: windows-2022
     timeout-minutes: 40
@@ -53,25 +73,33 @@ jobs:
         shell: pwsh
         run: |
           $msi = (Resolve-Path windows/build/release/*.msi).Path
-          $process = Start-Process msiexec.exe -ArgumentList "/i `"$msi`" /qn /norestart" -PassThru -Wait
-          if ($process.ExitCode -ne 0) { throw "MSI installation returned $($process.ExitCode)" }
+          $previous = Join-Path $env:RUNNER_TEMP "studio-previous.msi"
+          curl.exe -fsSL --retry 2 -o $previous 'https://github.com/Zvi-Dorsz-Zion/OfflineHtmlStudio/releases/download/windows-v1.0.0/OfflineHtmlStudio-Windows-x64.msi'
+          if ($LASTEXITCODE) {throw "Previous MSI download failed"}
+          $old = Start-Process msiexec.exe -ArgumentList "/i `"$previous`" /qn" -PassThru -Wait
+          if ($old.ExitCode) {throw "Previous installation failed"}
+          ./windows/tests/finish.ps1 -Installer $msi
           $app = Join-Path $env:LOCALAPPDATA 'Programs/OfflineHtmlStudio/OfflineHtmlStudio.exe'
           if (!(Test-Path -LiteralPath $app)) { throw "Installed executable missing" }
           foreach ($ext in 'html','htm','zip') {
             $key = Get-Item "HKCU:\Software\Classes\.$ext\OpenWithProgids"
             if ($key.GetValueNames() -notcontains 'OfflineHtmlStudio.Document') {throw "Open with registration missing for $ext"}
           }
+          if(Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B48989DC-FC63-4F1C-9CC7-226DC0D8DD16}') {throw 'Previous product still installed'}
           $process = Start-Process msiexec.exe -ArgumentList "/x `"$msi`" /qn /norestart" -PassThru -Wait
           if ($process.ExitCode -ne 0 -or (Test-Path -LiteralPath $app)) { throw "MSI uninstall failed" }
+          $bundle=Join-Path $env:RUNNER_TEMP 'offline-installer'
+          Expand-Archive windows/build/release/OfflineHtmlStudio-Windows-x64-OfflineSetup.zip $bundle
+          ./windows/tests/finish.ps1 -Installer (Join-Path $bundle Setup.exe) -Bootstrap
       - name: Attach verified files to the draft release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $release = gh release view windows-v1.0.0 --json isDraft | ConvertFrom-Json
+          $release = gh release view studio-1.2 --json isDraft | ConvertFrom-Json
           if (!$release.isDraft) {throw 'Expected an existing draft'}
           $files = @(Get-ChildItem windows/build/release -File | ForEach-Object FullName)
           if ($files.Count -ne 3) {throw 'Expected three packages'}
-          gh release upload windows-v1.0.0 @files
+          gh release upload studio-1.2 @files
           if ($LASTEXITCODE) {throw 'Asset upload failed'}
           $files | ForEach-Object { Get-FileHash $_ | Select-Object Hash,Path }
