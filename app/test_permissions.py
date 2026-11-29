@@ -17,7 +17,7 @@ def find(names,click=False):
         hits=[n for n in root.iter("node") if any(v in names for v in (n.get("text"),n.get("content-desc"),n.get("resource-id")))]
         if hits:
             if click:
-                x,y,r,b=map(int,re.findall(r"\\d+",hits[0].get("bounds")))
+                x,y,r,b=map(int,re.findall(r"\d+",hits[0].get("bounds")))
                 adb("shell","input","tap",str((x+r)//2),str((y+b)//2))
             return hits
         time.sleep(.35)
@@ -40,7 +40,7 @@ def document(name):
         rows=adb("shell","content","query","--uri","content://media/external/file","--projection","_id:_display_name")
         for line in rows.splitlines():
             if name in line:
-                return "content://media/external/file/"+re.search(r"_id=(\\d+)",line)[1]
+                return "content://media/external/file/"+re.search(r"_id=(\d+)",line)[1]
         time.sleep(.4)
     raise AssertionError("Missing media index entry for "+name)
 
