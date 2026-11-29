@@ -29,6 +29,90 @@ public class ProjectTab extends Fragment {
     private File library;
     private String project;
     private boolean busy;
+    private String snapshot;
+    private static final Map<String,Integer> readers=new HashMap<>();
+    private static final Set<String> retired=new HashSet<>();
+    private static synchronized void releaseSnapshot(File library,String key,boolean retire) {
+        if(key==null)return;
+        if(retire) retired.add(key);
+        else if(readers.containsKey(key)) {
+            int count=readers.get(key)-1;
+            if(count==0) readers.remove(key); else readers.put(key,count);
+        }
+        if(!readers.containsKey(key) && retired.remove(key)) {
+            File copy=new File(library,key);
+            new Thread(()->ProjectFiles.discardIncomplete(copy),"remove-import").start();
+        }
+    }
+    private static synchronized void retain(String key) { readers.put(key,readers.getOrDefault(key,0)+1); }
+    private String sourceKey(int mode,Uri uri) {
+        if(uri==null)return "demo";
+        if(mode==TREE) return "tree:"+uri.getAuthority()+"/"+DocumentsContract.getTreeDocumentId(uri);
+        if(DocumentsContract.isDocumentUri(host(),uri))
+            return "doc:"+uri.getAuthority()+"/"+DocumentsContract.getDocumentId(uri);
+        return uri.normalizeScheme().toString();
+    }
+    void libraryChanged(String removed) {
+        if(shell!=null && (project==null || project.equals(removed))) home();
+    }
+    private void removeProject(String id) {
+        new AlertDialog.Builder(host()).setTitle("הסרה מהספרייה")
+            .setMessage("להסיר את העותק המקומי של "+prefs.getString("name."+id,"הפרויקט")+" ולסגור את הכרטיסיות שמציגות אותו?")
+            .setNegativeButton("ביטול",null).setPositiveButton("הסר",(d,w)->{
+                String folder=prefs.getString("copy."+id,id);
+                SharedPreferences.Editor e=prefs.edit();
+                for(String prefix:new String[]{"name.","page.","time.","source.","copy."}) e.remove(prefix+id);
+                e.apply();
+                host().libraryChanged(id);
+                WebStorage.getInstance().deleteOrigin("https://"+id+".htmlstudio.invalid");
+                releaseSnapshot(library,folder,true);
+            }).show();
+    }
+
+    private final ArrayDeque<Access> requests=new ArrayDeque<>();
+    private Access asking;
+    private static final int ASK=7, SAVE=8;
+    private static final String COARSE=android.Manifest.permission.ACCESS_COARSE_LOCATION,
+        FINE=android.Manifest.permission.ACCESS_FINE_LOCATION, CAMERA=android.Manifest.permission.CAMERA,
+        MIC=android.Manifest.permission.RECORD_AUDIO;
+    private Downloads downloads;
+
+    private static class Access {
+        final Object key;
+        final String[] permissions;
+        final java.util.function.Consumer<Boolean> finish;
+        Access(Object key,String[] permissions,java.util.function.Consumer<Boolean> finish) {
+            this.key=key; this.permissions=permissions; this.finish=finish;
+        }
+    }
+    private boolean granted(String perm) {return host().checkSelfPermission(perm)==android.content.pm.PackageManager.PERMISSION_GRANTED;}
+    private boolean trusted(String origin) {
+        return isAdded() && !isHidden() && web!=null && project!=null && ("https://"+project+".htmlstudio.invalid").equals(origin.replaceFirst("(:443)?/?$",""));
+    }
+    private void nextRequest() {
+        if(asking!=null || requests.isEmpty()) return;
+        asking=requests.removeFirst();
+        ArrayList<String> missing=new ArrayList<>();
+        for(String p:asking.permissions) if(!granted(p)) missing.add(p);
+        if(asking.permissions.length>0 && COARSE.equals(asking.permissions[0]) && granted(COARSE)) missing.clear();
+        if(missing.isEmpty() || !isAdded() || isHidden()) {finishRequest();return;}
+        requestPermissions(missing.toArray(new String[0]),ASK);
+    }
+    private void finishRequest() {
+        Access a=asking; asking=null;
+        if(a!=null) a.finish.accept(isAdded() && !isHidden());
+        nextRequest();
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==ASK) finishRequest();
+    }
+    private void cancelRequest(Object key) {
+        requests.removeIf(a->a.key.equals(key));
+        // Keep the outstanding system dialog serialized until Android returns.
+        if(asking!=null && asking.key.equals(key)) asking=new Access(key,new String[0],ok->{});
+    }
+
 
     MainActivity host() { return (MainActivity)getActivity(); }
     String caption() { return project==null?"ספרייה":prefs.getString("name."+project,"פרויקט"); }
@@ -85,6 +169,9 @@ public class ProjectTab extends Fragment {
         p.topMargin = dp(top); box.addView(view, p);
     }
     private void clearViewer() {
+        requests.clear();
+        if(asking!=null) cancelRequest(asking.key);
+        if(downloads!=null){downloads.close();downloads=null;}
         if (fullView != null) hideFull();
         shell.removeAllViews();
         if (web != null) {
@@ -92,6 +179,7 @@ public class ProjectTab extends Fragment {
             web.stopLoading(); web.destroy(); web = null;
         }
         if (fileCallback != null) { fileCallback.onReceiveValue(null); fileCallback = null; }
+        releaseSnapshot(library,snapshot,false); snapshot=null;
         project = null;
     }
     private void home() {
@@ -112,8 +200,13 @@ public class ProjectTab extends Fragment {
         ArrayList<String> ids = new ArrayList<>();
         for (String key : prefs.getAll().keySet()) if (key.startsWith("name.")) ids.add(key.substring(5));
         ids.sort((a,b) -> Long.compare(prefs.getLong("time."+b,0),prefs.getLong("time."+a,0)));
-        for (String id : ids)
-            add(box,button(prefs.getString("name."+id,"פרויקט"),false,() -> open(id)),50,8);
+        for (String id : ids) {
+            LinearLayout row=new LinearLayout(host());
+            String title=prefs.getString("name."+id,"פרויקט");
+            row.addView(button(title,false,()->open(id)),new LinearLayout.LayoutParams(0,-1,1));
+            Button remove=button("הסר",false,()->removeProject(id)); remove.setContentDescription("הסר "+title);
+            row.addView(remove); add(box,row,50,8);
+        }
         if (!prefs.contains("name.demo"))
             add(box,button("פתיחת המחברת לדוגמה",false,() -> importProject(0,null)),50,8);
     }
@@ -126,6 +219,10 @@ public class ProjectTab extends Fragment {
     }
     @Override public void onActivityResult(int req,int result,Intent data) {
         super.onActivityResult(req,result,data);
+        if(req==SAVE) {
+            if(downloads!=null) downloads.destination(result==Activity.RESULT_OK && data!=null?data.getData():null);
+            return;
+        }
         if (req == ATTACH) {
             if (fileCallback != null) {
                 Uri[] values = null;
@@ -149,12 +246,13 @@ public class ProjectTab extends Fragment {
     private void importProject(int mode, Uri uri) {
         if (busy) return;
         Activity activity=host();
+        String source=sourceKey(mode,uri);
         busy=true;
         ProgressDialog wait = new ProgressDialog(host());
         wait.setMessage("מכין את הפרויקט לפתיחה…"); wait.setCancelable(false); wait.show();
         new Thread(() -> {
-            String id=mode==0?"demo":UUID.randomUUID().toString();
-            File folder=new File(library,id);
+            String copy=UUID.randomUUID().toString();
+            File folder=new File(library,copy);
             boolean created=false;
             try {
                 if (!folder.mkdir()) throw new IOException("יצירת הפרויקט נכשלה");
@@ -182,11 +280,22 @@ public class ProjectTab extends Fragment {
                 }
                 List<String> pages=ProjectFiles.pages(ProjectFiles.siteRoot(folder));
                 if (pages.isEmpty()) throw new IOException("לא נמצא דף HTML בפרויקט");
-                prefs.edit().putString("name."+id,title).putString("page."+id,pages.get(0))
-                    .putLong("time."+id,System.currentTimeMillis()).apply();
                 activity.runOnUiThread(() -> {
-                    if (!isAdded() || activity.isDestroyed()) return;
+                    if (!isAdded() || activity.isDestroyed()) {releaseSnapshot(library,copy,true);return;}
+                    String existing=mode==0?"demo":copy;
+                    for(Map.Entry<String,?> entry:prefs.getAll().entrySet())
+                        if(entry.getKey().startsWith("source.") && source.equals(entry.getValue())) {
+                            existing=entry.getKey().substring(7);break;
+                        }
+                    String id=existing;
+                    String old=prefs.contains("name."+id)?prefs.getString("copy."+id,id):null;
+                    String page=prefs.getString("page."+id,pages.get(0));
+                    prefs.edit().putString("name."+id,title).putString("source."+id,source)
+                        .putString("copy."+id,copy).putString("page."+id,pages.contains(page)?page:pages.get(0))
+                        .putLong("time."+id,System.currentTimeMillis()).apply();
                     busy=false; wait.dismiss(); open(id);
+                    releaseSnapshot(library,old,true);
+                    host().libraryChanged(null);
                     if (pages.size()>1 && !pages.get(0).matches("(?i)index\\.html?")) choosePage(id,pages);
                 });
             } catch (Exception e) {
@@ -211,7 +320,8 @@ public class ProjectTab extends Fragment {
     private void open(String id) {
         clearViewer(); project=id; host().refresh();
         synchronized(messages) { messages.clear(); }
-        File root=ProjectFiles.siteRoot(new File(library,id));
+        snapshot=prefs.getString("copy."+id,id); retain(snapshot);
+        File root=ProjectFiles.siteRoot(new File(library,snapshot));
         String host=id+".htmlstudio.invalid";
         screen=new LinearLayout(host()); screen.setOrientation(LinearLayout.VERTICAL);
         shell.addView(screen,new LinearLayout.LayoutParams(-1,-1));
@@ -232,7 +342,15 @@ public class ProjectTab extends Fragment {
         settings.setSupportZoom(true); settings.setBuiltInZoomControls(true); settings.setDisplayZoomControls(false);
         settings.setUseWideViewPort(true); settings.setLoadWithOverviewMode(true);
         settings.setBlockNetworkLoads(true);
+        settings.setGeolocationEnabled(true);
+        downloads=new Downloads(this,web,"https://"+host,SAVE);
         web.setWebViewClient(new WebViewClient(){
+            @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon) {
+                if(v==web && downloads!=null) downloads.reset();
+            }
+            @Override public void onPageFinished(WebView v,String url) {
+                if(v==web && downloads!=null) downloads.install(url);
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest r) {
                 Uri u=r.getUrl();
                 if (!"https".equals(u.getScheme()) || !host.equals(u.getHost()) || u.getPort()!=-1) {
@@ -257,6 +375,33 @@ public class ProjectTab extends Fragment {
             }
         });
         web.setWebChromeClient(new WebChromeClient(){
+            @Override public void onGeolocationPermissionsShowPrompt(String origin,GeolocationPermissions.Callback cb) {
+                WebView source=web;
+                if(!trusted(origin)) {cb.invoke(origin,false,false);return;}
+                requests.add(new Access(origin,new String[]{COARSE,FINE},ok->cb.invoke(origin,
+                    ok && source==web && trusted(origin) && (granted(COARSE)||granted(FINE)),false)));
+                nextRequest();
+            }
+            @Override public void onGeolocationPermissionsHidePrompt() {cancelRequest("https://"+host);}
+            @Override public void onPermissionRequest(PermissionRequest r) {
+                String origin=r.getOrigin().toString().replaceFirst("/$","");
+                if(!trusted(origin)){r.deny();return;}
+                Map<String,String> known=new LinkedHashMap<>();
+                for(String resource:r.getResources()) {
+                    if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) known.put(resource,CAMERA);
+                    if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) known.put(resource,MIC);
+                }
+                if(known.isEmpty()){r.deny();return;}
+                WebView source=web;
+                requests.add(new Access(r,known.values().toArray(new String[0]),ok->{
+                    ArrayList<String> allowed=new ArrayList<>();
+                    if(ok && source==web && trusted(origin))
+                        for(Map.Entry<String,String> item:known.entrySet()) if(granted(item.getValue())) allowed.add(item.getKey());
+                    if(allowed.isEmpty()) r.deny(); else r.grant(allowed.toArray(new String[0]));
+                }));
+                nextRequest();
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {cancelRequest(request);}
             @Override public boolean onConsoleMessage(ConsoleMessage m) {
                 record(m.messageLevel()+" · "+m.message()+"\n"+m.sourceId()+":"+m.lineNumber()); return true;
             }

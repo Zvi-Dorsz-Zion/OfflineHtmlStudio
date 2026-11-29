@@ -33,8 +33,8 @@ with tempfile.TemporaryDirectory(prefix="build-", dir=ROOT) as tmp:
     manifest = ET.parse(SRC / "AndroidManifest.xml")
     ns = "{http://schemas.android.com/apk/res/android}"
     manifest.getroot().set("package", "il.local.htmlstudio")
-    manifest.getroot().set(ns + "versionCode", "3")
-    manifest.getroot().set(ns + "versionName", "1.2")
+    manifest.getroot().set(ns + "versionCode", "4")
+    manifest.getroot().set(ns + "versionName", "1.3")
     ET.register_namespace("android", ns[1:-1])
     manifest.write(work / "AndroidManifest.xml", encoding="utf-8", xml_declaration=True)
     compiled = work / "resources.zip"

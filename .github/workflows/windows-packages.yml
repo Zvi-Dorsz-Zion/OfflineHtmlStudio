@@ -17,7 +17,7 @@ jobs:
       - name: Read draft asset
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download studio-1.2 --repo "$GITHUB_REPOSITORY" -p '*.apk' -D apk
+        run: gh release download studio-1.3 --repo "$GITHUB_REPOSITORY" -p '*.apk' -D apk
       - uses: actions/upload-artifact@v4
         with:
           name: signed-apk
@@ -43,7 +43,9 @@ jobs:
           api-level: 30
           arch: x86_64
           target: google_apis
-          script: python3 app/test_tabs.py
+          script: |
+            python3 app/test_tabs.py
+            python3 app/test_permissions.py
   package:
     if: inputs.build_windows
     runs-on: windows-2022
@@ -117,10 +119,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $release = gh release view studio-1.2 --json isDraft | ConvertFrom-Json
+          $release = gh release view studio-1.3 --json isDraft | ConvertFrom-Json
           if (!$release.isDraft) {throw 'Expected an existing draft'}
           $files = @(Get-ChildItem windows/build/release -File | ForEach-Object FullName)
           if ($files.Count -ne 3) {throw 'Expected three packages'}
-          gh release upload studio-1.2 @files
+          gh release upload studio-1.3 @files
           if ($LASTEXITCODE) {throw 'Asset upload failed'}
           $files | ForEach-Object { Get-FileHash $_ | Select-Object Hash,Path }

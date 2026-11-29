@@ -8,7 +8,7 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("סטודיו HTML")]
 [assembly: AssemblyProduct("Offline HTML Studio")]
 [assembly: AssemblyCompany("Zvi-Dorsz-Zion")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 namespace HtmlStudio {
     static class Program {

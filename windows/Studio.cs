@@ -49,10 +49,12 @@ namespace HtmlStudio {
                 c.DragEnter+=(s,e)=>e.Effect=e.Data.GetDataPresent(DataFormats.FileDrop)?DragDropEffects.Copy:DragDropEffects.None;
                 c.DragDrop+=async(s,e)=>{var paths=e.Data.GetData(DataFormats.FileDrop) as string[];if(paths!=null) await OpenFiles(paths);};
             }
+            tabs.SelectedIndexChanged+=(s,e)=>{if(tabs.SelectedTab!=null && tabs.SelectedTab.Controls.Count>0)ActivePane.RefreshLibrary();};
             Shown+=async delegate {await NewTab(initial);};
             FormClosed+=delegate {if(closed!=null)closed.Dispose();menu.Dispose();};
         }
         internal ProjectPane ActivePane { get { return tabs.SelectedTab==null?null:(ProjectPane)tabs.SelectedTab.Controls[0]; } }
+        internal void LibraryChanged() { if(ActivePane!=null)ActivePane.RefreshLibrary(); }
         internal void Caption(ProjectPane pane,string title) {
             var page=pane.Parent as TabPage;if(page!=null) {page.Text=title;tabs.Invalidate();}
         }

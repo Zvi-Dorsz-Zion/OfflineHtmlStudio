@@ -53,8 +53,6 @@ namespace HtmlStudio {
         internal async Task Initialize(string initial) {
                 try {
                     Directory.CreateDirectory(data);
-                    string list = Path.Combine(data,"recent.txt");
-                    if (File.Exists(list)) recent.AddRange(File.ReadAllLines(list).Take(12).Select(Program.Restore));
                     Home();
                     var options = new CoreWebView2EnvironmentOptions(
                         "--disable-background-networking --disable-quic --proxy-server=http://127.0.0.1:9 --proxy-bypass-list=<-loopback> --force-webrtc-ip-handling-policy=disable_non_proxied_udp");
@@ -85,6 +83,31 @@ namespace HtmlStudio {
             b.FlatAppearance.BorderSize = panel == bar ? 0 : 1;
             b.Click += delegate { click(); }; panel.Controls.Add(b); AcceptDrop(b);
         }
+        static string FullPath(string path) {
+            string full=Path.GetFullPath(path);
+            return full.Length>Path.GetPathRoot(full).Length?full.TrimEnd(Path.DirectorySeparatorChar):full;
+        }
+        void ReadRecent() {
+            recent.Clear();
+            string list=Path.Combine(data,"recent.txt");
+            if(File.Exists(list)) recent.AddRange(File.ReadAllLines(list).Where(x=>x.Length>0)
+                .Select(Program.Restore).Select(FullPath).Distinct(StringComparer.OrdinalIgnoreCase).Take(12));
+        }
+        void ChangeRecent(string path,bool add) {
+            using(var mutex=new System.Threading.Mutex(false,"OfflineHtmlStudio.Recent")) {
+                try {mutex.WaitOne();} catch(System.Threading.AbandonedMutexException) {}
+                try {
+                    ReadRecent();path=FullPath(path);
+                    recent.RemoveAll(p=>String.Equals(p,path,StringComparison.OrdinalIgnoreCase));
+                    if(add)recent.Insert(0,path);
+                    string list=Path.Combine(data,"recent.txt"), tmp=list+".tmp";
+                    File.WriteAllLines(tmp,recent.Take(12).Select(Program.Remember));
+                    if(File.Exists(list))File.Replace(tmp,list,null);else File.Move(tmp,list);
+                } finally {mutex.ReleaseMutex();}
+            }
+            owner.LibraryChanged();
+        }
+        internal void RefreshLibrary() {if(Empty && library.Visible)Home();}
         void Home() {
             if (opening) return;
             StopWatch();
@@ -98,8 +121,15 @@ namespace HtmlStudio {
             var note=new Label { Text="גררו לכאן תיקיית פרויקט, קובץ HTML או ZIP",ForeColor=ink,AutoSize=true,Margin=new Padding(4,6,4,20) };
             library.Controls.Add(title); library.Controls.Add(note); AcceptDrop(title); AcceptDrop(note);
             AddButton(library,"פתיחת המחברת לדוגמה",async () => await OpenProject(Path.Combine(Application.StartupPath,"demo","index.html")));
+            ReadRecent();
             if(recent.Count>0) library.Controls.Add(new Label {Text="נפתחו לאחרונה",AutoSize=true,ForeColor=green,Margin=new Padding(4,22,4,8)});
-            foreach(var entry in recent) { string path=entry; AddButton(library,Path.GetFileName(path),async () => await OpenProject(path)); }
+            foreach(var entry in recent) {
+                string path=entry;
+                var row=new FlowLayoutPanel {AutoSize=true,WrapContents=false};
+                AddButton(row,Path.GetFileName(path),async () => await OpenProject(path));
+                AddButton(row,"הסר",()=>{try{ChangeRecent(path,false);}catch(Exception e){ShowError(e.Message);}});
+                library.Controls.Add(row);
+            }
             status.Text = core==null?"מפעיל את מנוע התצוגה…":"מוכן לעבודה מקומית";
         }
         void ConfigureBrowser() {
@@ -178,12 +208,7 @@ namespace HtmlStudio {
                 core.SetVirtualHostNameToFolderMapping(next.Host,next.Root,CoreWebView2HostResourceAccessKind.DenyCors);
                 messages.Clear(); journal.Clear(); library.Visible=false; view.Visible=true;
                 core.Navigate(next.Url(next.Page)); owner.Caption(this,Path.GetFileName(input));
-                recent.Clear();
-                string history=Path.Combine(data,"recent.txt");
-                if(File.Exists(history)) recent.AddRange(File.ReadAllLines(history).Select(Program.Restore));
-                recent.RemoveAll(p=>String.Equals(p,input,StringComparison.OrdinalIgnoreCase));
-                recent.Insert(0,input); if(recent.Count>12) recent.RemoveAt(12);
-                File.WriteAllLines(Path.Combine(data,"recent.txt"),recent.Select(Program.Remember));
+                ChangeRecent(input,true);
                 if(!Path.GetExtension(input).Equals(".zip",StringComparison.OrdinalIgnoreCase)) Watch(next);
             } catch(Exception e) { if(!IsDisposed) ShowError(e.Message); }
             finally { opening=false; }

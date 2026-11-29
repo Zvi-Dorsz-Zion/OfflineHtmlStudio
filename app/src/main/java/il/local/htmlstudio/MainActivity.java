@@ -71,6 +71,10 @@ public class MainActivity extends Activity {
         m.setOnMenuItemClickListener(item->{String id=closed;closed=null;tabs.add(id);select(id);return true;});
         m.show();
     }
+    void libraryChanged(String removed) {
+        for(String id:tabs) tab(id).libraryChanged(removed);
+        if(closed!=null) tab(closed).libraryChanged(removed);
+    }
     void refresh() {
         if(strip==null)return;
         strip.removeAllViews();
