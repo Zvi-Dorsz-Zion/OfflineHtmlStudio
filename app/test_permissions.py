@@ -11,6 +11,7 @@ def adb(*args):
     return subprocess.check_output(["adb",*args],text=True).strip()
 
 def find(names,click=False):
+    print("Checking",names,flush=True)
     for _ in range(9):
         adb("shell","uiautomator","dump","/sdcard/studio-permissions.xml")
         root=ET.fromstring(adb("shell","cat","/sdcard/studio-permissions.xml"))
@@ -43,6 +44,10 @@ def document(name):
                 return "content://media/external/file/"+re.search(r"_id=(\d+)",line)[1]
         time.sleep(.4)
     raise AssertionError("Missing media index entry for "+name)
+
+def launch(uri):
+    adb("shell","am","start","--activity-single-top","-f","1","-a","android.intent.action.VIEW","-d",uri,"-t","text/html","-n",pkg+"/.MainActivity")
+    find(["Locate"])
 
 one=document("StudioOne.html")
 two=document("StudioTwo.html")
