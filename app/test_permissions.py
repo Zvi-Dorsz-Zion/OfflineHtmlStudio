@@ -58,12 +58,16 @@ allow=["While using the app","WHILE USING THE APP","com.android.permissioncontro
 find(allow,True)
 adb("emu","geo","fix","35.21","31.78")
 find(["GEO OK"])
-find(["Mic"],True);find(allow,True);find(["audio OK"])
+find(["Mic"],True);find(allow,True);find(["audio OK","NotReadableError"])
 find(["Camera"],True);find(allow,True)
 # The camera may be absent on a runner. Authorization is independent of hardware.
+permissions=adb("shell","dumpsys","package",pkg)
+for name in ["RECORD_AUDIO","CAMERA","ACCESS_COARSE_LOCATION"]:
+    assert "android.permission."+name+": granted=true" in permissions, name
 launch(two)
 find(["Locate"],True);adb("emu","geo","fix","35.21","31.78");find(["GEO OK"])
-find(["Mic"],True);find(["audio OK"])
+find(["Mic"],True);find(["audio OK","NotReadableError"])
+find(["Camera"],True);find(["video OK","NotReadableError"])
 find(["Export"],True)
 find(["studio-check.csv"])
 find(["SAVE","Save","com.google.android.documentsui:id/action_menu_select","com.android.documentsui:id/action_menu_select"],True)

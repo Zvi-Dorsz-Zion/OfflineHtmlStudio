@@ -61,7 +61,7 @@ public class ProjectTab extends Fragment {
             .setNegativeButton("ביטול",null).setPositiveButton("הסר",(d,w)->{
                 String folder=prefs.getString("copy."+id,id);
                 SharedPreferences.Editor e=prefs.edit();
-                for(String prefix:new String[]{"name.","page.","time.","source.","copy."}) e.remove(prefix+id);
+                for(String prefix:new String[]{"name.","page.","time.","source.","copy.","hash."}) e.remove(prefix+id);
                 e.apply();
                 host().libraryChanged(id);
                 WebStorage.getInstance().deleteOrigin("https://"+id+".htmlstudio.invalid");
@@ -279,6 +279,7 @@ public class ProjectTab extends Fragment {
                     }
                 }
                 List<String> pages=ProjectFiles.pages(ProjectFiles.siteRoot(folder));
+                String hash=ProjectFiles.fingerprint(folder);
                 if (pages.isEmpty()) throw new IOException("לא נמצא דף HTML בפרויקט");
                 activity.runOnUiThread(() -> {
                     if (!isAdded() || activity.isDestroyed()) {releaseSnapshot(library,copy,true);return;}
@@ -289,12 +290,15 @@ public class ProjectTab extends Fragment {
                         }
                     String id=existing;
                     String old=prefs.contains("name."+id)?prefs.getString("copy."+id,id):null;
+                    boolean unchanged=old!=null && hash.equals(prefs.getString("hash."+id,null))
+                        && new File(library,old).isDirectory();
+                    String selectedCopy=unchanged?old:copy;
                     String page=prefs.getString("page."+id,pages.get(0));
                     prefs.edit().putString("name."+id,title).putString("source."+id,source)
-                        .putString("copy."+id,copy).putString("page."+id,pages.contains(page)?page:pages.get(0))
+                        .putString("hash."+id,hash).putString("copy."+id,selectedCopy).putString("page."+id,pages.contains(page)?page:pages.get(0))
                         .putLong("time."+id,System.currentTimeMillis()).apply();
                     busy=false; wait.dismiss(); open(id);
-                    releaseSnapshot(library,old,true);
+                    releaseSnapshot(library,unchanged?copy:old,true);
                     host().libraryChanged(null);
                     if (pages.size()>1 && !pages.get(0).matches("(?i)index\\.html?")) choosePage(id,pages);
                 });

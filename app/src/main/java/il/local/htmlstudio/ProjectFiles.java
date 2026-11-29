@@ -181,6 +181,33 @@ final class ProjectFiles {
             partial ? 206 : 200, partial ? "Partial Content" : "OK", headers, body);
     }
 
+    static String fingerprint(File folder) throws IOException {
+        try {
+            java.security.MessageDigest digest=java.security.MessageDigest.getInstance("SHA-256");
+            hashEntry(folder,digest,new byte[65536]);
+            return android.util.Base64.encodeToString(digest.digest(),android.util.Base64.NO_WRAP);
+        } catch(java.security.NoSuchAlgorithmException e) {throw new AssertionError(e);}
+    }
+    private static void hashEntry(File entry,java.security.MessageDigest digest,byte[] buffer) throws IOException {
+        if(entry.isDirectory()) {
+            digest.update((byte)1);
+            File[] children=entry.listFiles();
+            if(children==null)throw new IOException("לא ניתן לקרוא את התיקייה");
+            java.util.Arrays.sort(children);
+            for(File child:children) {
+                digest.update(child.getName().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                digest.update((byte)0);
+                hashEntry(child,digest,buffer);
+            }
+            digest.update((byte)0);
+        } else {
+            digest.update((byte)2);
+            digest.update(java.nio.ByteBuffer.allocate(8).putLong(entry.length()).array());
+            try(InputStream in=new FileInputStream(entry)) {
+                int count;while((count=in.read(buffer))!=-1)digest.update(buffer,0,count);
+            }
+        }
+    }
     static void discardIncomplete(File dir) {
         File[] files = dir.listFiles();
         if (files != null) for (File f : files) discardIncomplete(f);
