@@ -31,16 +31,18 @@ html="""<!doctype html><meta name=viewport content="width=device-width,initial-s
 function save(){const a=document.createElement('a');a.download='studio-check.csv';a.href=URL.createObjectURL(new Blob(['a,b'],{type:'text/csv'}));a.click();URL.revokeObjectURL(a.href)}</script>"""
 
 def document(name):
-    adb("shell","content","insert","--uri","content://media/external/downloads","--bind","_display_name:s:"+name,"--bind","mime_type:s:text/html")
-    rows=adb("shell","content","query","--uri","content://media/external/downloads","--projection","_id:_display_name")
-    ident=next(re.search(r"_id=(\d+)",line)[1] for line in rows.splitlines() if name in line)
-    uri="content://media/external/downloads/"+ident
-    subprocess.run(["adb","shell","content","write","--uri",uri],input=html.encode(),check=True)
-    return uri
-
-def launch(uri):
-    adb("shell","am","start","--activity-single-top","-f","1","-a","android.intent.action.VIEW","-d",uri,"-t","text/html","-n",pkg+"/.MainActivity")
-    find(["Locate"])
+    source=Path("/tmp")/name
+    source.write_text(html,encoding="utf-8")
+    path="/sdcard/Download/"+name
+    adb("push",str(source),path)
+    adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+path)
+    for _ in range(15):
+        rows=adb("shell","content","query","--uri","content://media/external/file","--projection","_id:_display_name")
+        for line in rows.splitlines():
+            if name in line:
+                return "content://media/external/file/"+re.search(r"_id=(\\d+)",line)[1]
+        time.sleep(.4)
+    raise AssertionError("Missing media index entry for "+name)
 
 one=document("StudioOne.html")
 two=document("StudioTwo.html")
@@ -61,9 +63,8 @@ find(["Export"],True)
 find(["studio-check.csv"])
 find(["SAVE","Save","com.google.android.documentsui:id/action_menu_select","com.android.documentsui:id/action_menu_select"],True)
 for _ in range(12):
-    rows=adb("shell","content","query","--uri","content://media/external/downloads","--projection","_id:_display_name")
-    csv=next((re.search(r"_id=(\d+)",line)[1] for line in rows.splitlines() if 'studio-check.csv' in line),None)
-    if csv and adb("shell","content","read","--uri","content://media/external/downloads/"+csv)=="a,b":break
+    paths=adb("shell","find","/storage/emulated/0/Download","/storage/emulated/0/Documents","-name","studio-check.csv").splitlines()
+    if any(adb("shell","cat",path)=="a,b" for path in paths):break
     time.sleep(.5)
 else:raise AssertionError("Saved CSV bytes missing")
 launch(one)
