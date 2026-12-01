@@ -23,7 +23,11 @@ namespace HtmlStudio {
         readonly JavaScriptSerializer json = new JavaScriptSerializer();
         readonly List<string> recent = new List<string>();
         readonly SortedSet<string> missing = new SortedSet<string>(StringComparer.Ordinal);
-        readonly Button missingButton = new Button { Dock=DockStyle.Top, Height=32, Visible=false };
+        readonly Panel missingBanner = new Panel { Dock=DockStyle.Top, Height=34, Visible=false };
+        readonly Button missingButton = new Button { Dock=DockStyle.Fill };
+        readonly Button hideMissing = new Button { Dock=DockStyle.Left, Text="הסתר", Width=78 };
+        readonly Button restoreMissing;
+        bool missingHidden;
         FileSystemWatcher watcher;
         LocalProject project;
         CoreWebView2 core;
@@ -44,11 +48,16 @@ namespace HtmlStudio {
             AddButton(bar,"ספרייה",Home); AddButton(bar,"קובץ או ZIP",PickFile); AddButton(bar,"תיקייה",PickFolder);
             AddButton(bar,"דפים",PickPage); AddButton(bar,"רענון",Reload); AddButton(bar,"אבחון",ToggleLog);
             AddButton(bar,"מסך מלא",owner.ToggleFull);
+            restoreMissing=AddButton(bar,"הצג הודעת ספריות",()=>SetMissingHidden(false));
+            restoreMissing.Visible=false;
             status.Dock = DockStyle.Bottom; status.Height = 28; status.ForeColor = ink;
             status.TextAlign = ContentAlignment.MiddleRight; status.Padding = new Padding(8,0,8,0);
             journal.Dock = DockStyle.Bottom; journal.Height = 152; journal.Multiline = true; journal.ReadOnly = true;
             journal.ScrollBars = ScrollBars.Both; journal.WordWrap = false; journal.RightToLeft = RightToLeft.No;
-            journal.Visible = false; Controls.Add(body); missingButton.Click+=(s,e)=>PickLibrary(); Controls.Add(missingButton); Controls.Add(journal); Controls.Add(bar); Controls.Add(status);
+            missingButton.Click+=(s,e)=>PickLibrary();
+            hideMissing.Click+=(s,e)=>SetMissingHidden(true);
+            missingBanner.Controls.Add(missingButton); missingBanner.Controls.Add(hideMissing);
+            journal.Visible=false; Controls.Add(body); Controls.Add(missingBanner); Controls.Add(journal); Controls.Add(bar); Controls.Add(status);
             foreach (Control target in new Control[]{this,bar,library,body,status}) AcceptDrop(target);
             refresh.Tick += delegate { refresh.Stop(); Reload(); };
         }
@@ -79,11 +88,12 @@ namespace HtmlStudio {
                 if (paths != null && paths.Length > 0) await owner.OpenFiles(paths);
             };
         }
-        void AddButton(FlowLayoutPanel panel,string text,Action click) {
+        Button AddButton(FlowLayoutPanel panel,string text,Action click) {
             var b = new Button { Text=text,AutoSize=true,Height=33,Padding=new Padding(7,1,7,1),FlatStyle=FlatStyle.Flat,
                 BackColor=panel==bar? ink:Color.White, ForeColor=panel==bar?Color.White:green, Cursor=Cursors.Hand };
             b.FlatAppearance.BorderSize = panel == bar ? 0 : 1;
             b.Click += delegate { click(); }; panel.Controls.Add(b); AcceptDrop(b);
+            return b;
         }
         static string FullPath(string path) {
             string full=Path.GetFullPath(path);
@@ -160,7 +170,7 @@ namespace HtmlStudio {
                         }
                         if(mime!=null && missing.Count<200 && missing.Add(url)) {
                             missingButton.Text="ספריות חסרות ("+missing.Count+") · בחירת קובץ מקומי";
-                            missingButton.Visible=true;
+                            UpdateMissingBanner();
                         }
                     } catch(IOException err) { Log(err.Message); }
                 }
@@ -225,6 +235,8 @@ namespace HtmlStudio {
                 StopWatch();
                 if(project!=null) { core.ClearVirtualHostNameToFolderMapping(project.Host); project.Dispose(); }
                 project=next;
+                missingHidden=File.Exists(MissingPreferencePath());
+                ClearMissing();
                 core.SetVirtualHostNameToFolderMapping(next.Host,next.Root,CoreWebView2HostResourceAccessKind.DenyCors);
                 messages.Clear(); journal.Clear(); library.Visible=false; view.Visible=true;
                 core.Navigate(next.Url(next.Page)); owner.Caption(this,Path.GetFileName(input));
@@ -269,7 +281,24 @@ namespace HtmlStudio {
                 }
             } catch(Exception e) { ShowError(e.Message); }
         }
-        void ClearMissing() { missing.Clear(); missingButton.Visible=false; }
+        string MissingPreferencePath() { return Path.Combine(data,"preferences",project.Host+".hide-libraries"); }
+        void SetMissingHidden(bool hidden) {
+            if(project==null) return;
+            try {
+                string path=MissingPreferencePath();
+                if(hidden) {
+                    Directory.CreateDirectory(Path.GetDirectoryName(path));
+                    File.WriteAllText(path,"");
+                } else if(File.Exists(path)) File.Delete(path);
+                missingHidden=hidden;
+                UpdateMissingBanner();
+            } catch(Exception err) { ShowError(err.Message); }
+        }
+        void UpdateMissingBanner() {
+            missingBanner.Visible=missing.Count>0 && !missingHidden;
+            restoreMissing.Visible=missing.Count>0 && missingHidden;
+        }
+        void ClearMissing() { missing.Clear(); UpdateMissingBanner(); }
         void PickLibrary() {
             if(project==null || missing.Count==0) return;
             var current=project;

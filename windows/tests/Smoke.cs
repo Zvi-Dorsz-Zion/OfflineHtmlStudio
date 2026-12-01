@@ -80,6 +80,11 @@ static class Smoke {
                 await original.ExecuteScriptAsync(script);
                 var missing=(System.Collections.Generic.SortedSet<string>)Field("missing");
                 await Until(()=>Task.FromResult(missing.Contains(libraryUrl)),"missing library identified");
+                var banner=(Panel)Field("missingBanner");
+                var restore=(Button)Field("restoreMissing");
+                if(!banner.Visible) throw new Exception("missing banner initially hidden");
+                ((Button)Field("hideMissing")).PerformClick();
+                if(banner.Visible || !restore.Visible || !missing.Contains(libraryUrl)) throw new Exception("hide action");
                 string attachment=Path.Combine(root,"selected.js");
                 File.WriteAllText(attachment,"window.attachmentLoaded=true;");
                 var activeProject=Field("project");
@@ -94,12 +99,23 @@ static class Smoke {
                 await Until(async ()=>await core.ExecuteScriptAsync("document.title==='reloaded'")=="true","reopened project ready");
                 await core.ExecuteScriptAsync(script);
                 await Until(async ()=>await core.ExecuteScriptAsync("window.attachmentLoaded===true")=="true","mapping persisted on reopen");
+                const string extra="https://outside.invalid/second.js";
+                await core.ExecuteScriptAsync(script.Replace(libraryUrl,extra));
+                missing=(System.Collections.Generic.SortedSet<string>)Field("missing");
+                await Until(()=>Task.FromResult(missing.Contains(extra)),"hidden project still diagnoses missing libraries");
+                if(((Panel)Field("missingBanner")).Visible || !((Button)Field("restoreMissing")).Visible)
+                    throw new Exception("hidden preference after reopening");
+                ((Button)Field("restoreMissing")).PerformClick();
+                if(!((Panel)Field("missingBanner")).Visible || !missing.Contains(extra)) throw new Exception("restore missing banner");
+                ((Button)Field("hideMissing")).PerformClick();
                 await (Task)Call("OpenFiles",(object)new string[]{zip});
                 core=(CoreWebView2)Field("core");
                 await Until(async ()=>await core.ExecuteScriptAsync("document.title==='module-ready'")=="true","isolated project ready");
                 await core.ExecuteScriptAsync(script);
                 missing=(System.Collections.Generic.SortedSet<string>)Field("missing");
                 await Until(()=>Task.FromResult(missing.Contains(libraryUrl)),"mapping isolated by project");
+                if(!((Panel)Field("missingBanner")).Visible) throw new Exception("another project inherited hidden banner");
+                File.AppendAllText(result,"PASS hide, reopen, restore and project isolation"+Environment.NewLine);
                 string[] addresses={"https://code.jquery.com/jquery-3.7.1.min.js","https://unpkg.com/leaflet@1.9.4/dist/leaflet.js","https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"};
                 foreach(string url in addresses)
                     await core.ExecuteScriptAsync("var s=document.createElement('script');s.src='"+url+"';document.head.appendChild(s)");

@@ -32,6 +32,7 @@ public class ProjectTab extends Fragment {
     private static final int PICK_LIBRARY=9;
     private final Set<String> missing=new LinkedHashSet<>();
     private Button missingButton;
+    private LinearLayout missingBanner;
     private OfflineLibraries libraries;
     private String pendingLibrary;
     private String snapshot;
@@ -66,7 +67,7 @@ public class ProjectTab extends Fragment {
             .setNegativeButton("ביטול",null).setPositiveButton("הסר",(d,w)->{
                 String folder=prefs.getString("copy."+id,id);
                 SharedPreferences.Editor e=prefs.edit();
-                for(String prefix:new String[]{"name.","page.","time.","source.","copy.","hash."}) e.remove(prefix+id);
+                for(String prefix:new String[]{"name.","page.","time.","source.","copy.","hash.","hideLibraries."}) e.remove(prefix+id);
                 e.apply();
                 host().libraryChanged(id);
                 ProjectFiles.discardIncomplete(OfflineLibraries.directory(host(),id));
@@ -175,7 +176,7 @@ public class ProjectTab extends Fragment {
         p.topMargin = dp(top); box.addView(view, p);
     }
     private void clearViewer() {
-        pendingLibrary=null; libraries=null; missing.clear(); missingButton=null;
+        pendingLibrary=null; libraries=null; missing.clear(); missingButton=null; missingBanner=null;
         requests.clear();
         if(asking!=null) cancelRequest(asking.key);
         if(downloads!=null){downloads.close();downloads=null;}
@@ -335,6 +336,14 @@ public class ProjectTab extends Fragment {
             prefs.edit().putString("page."+id,pages.get(i)).apply(); open(id);
         }).show();
     }
+    private void updateMissingBanner() {
+        boolean hidden=prefs.getBoolean("hideLibraries."+project,false);
+        missingBanner.setVisibility(!missing.isEmpty() && !hidden ? View.VISIBLE : View.GONE);
+    }
+    private void setMissingHidden(boolean hidden) {
+        prefs.edit().putBoolean("hideLibraries."+project,hidden).apply();
+        updateMissingBanner();
+    }
     private void chooseLibrary() {
         String[] urls=missing.toArray(new String[0]);
         String[] labels=new String[urls.length];
@@ -377,7 +386,10 @@ public class ProjectTab extends Fragment {
         catch(IOException e) {alert("פתיחת הספריות נכשלה",e.getMessage());}
         final OfflineLibraries assets=libraries;
         missingButton=button("ספריות חסרות",false,this::chooseLibrary);
-        missingButton.setVisibility(View.GONE); screen.addView(missingButton);
+        missingBanner=new LinearLayout(host());
+        missingBanner.addView(missingButton,new LinearLayout.LayoutParams(0,-2,1));
+        missingBanner.addView(button("הסתר",false,()->setMissingHidden(true)));
+        missingBanner.setVisibility(View.GONE); screen.addView(missingBanner);
         web=new WebView(host());
         screen.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         WebSettings settings=web.getSettings();
@@ -391,7 +403,7 @@ public class ProjectTab extends Fragment {
         web.setWebViewClient(new WebViewClient(){
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon) {
                 if(v==web) {
-                    missing.clear(); missingButton.setVisibility(View.GONE);
+                    missing.clear(); missingBanner.setVisibility(View.GONE);
                     if(downloads!=null) downloads.reset();
                 }
             }
@@ -411,7 +423,7 @@ public class ProjectTab extends Fragment {
                         if(mime!=null) view.post(()->{
                             if(web==view && missing.size()<200 && missing.add(u.toString())) {
                                 missingButton.setText("ספריות חסרות ("+missing.size()+") · בחירת קובץ מקומי");
-                                missingButton.setVisibility(View.VISIBLE);
+                                updateMissingBanner();
                             }
                         });
                     }
@@ -483,10 +495,13 @@ public class ProjectTab extends Fragment {
         menuButton.setOnClickListener(v -> {
             PopupMenu menu=new PopupMenu(host(),v);
             for (String name:new String[]{"בחירת דף","רענון","מסך מלא","יומן אבחון"}) menu.getMenu().add(name);
+            if(!missing.isEmpty() && prefs.getBoolean("hideLibraries."+id,false))
+                menu.getMenu().add("הצג הודעת ספריות");
             menu.setOnMenuItemClickListener(item -> {
                 switch (item.getTitle().toString()) {
                     case "בחירת דף": choosePage(id,ProjectFiles.pages(root)); break;
                     case "רענון": web.reload(); break;
+                    case "הצג הודעת ספריות": setMissingHidden(false); break;
                     case "מסך מלא": bar.setVisibility(View.GONE); break;
                     default: synchronized(messages) { alert("יומן אבחון",messages.isEmpty()?"טרם נרשמו הודעות":String.join("\n\n",messages)); }
                 }

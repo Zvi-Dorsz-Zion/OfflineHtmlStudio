@@ -73,8 +73,8 @@ compile_cs(BUILD/"Setup.exe",["Setup.cs"],["System.Windows.Forms","System.Drawin
 shutil.copy2(BUILD/"Setup.exe",APP/"InstallResult.exe")
 msi = DIST/"OfflineHtmlStudio-Windows-x64.msi"
 db = m.init_database(str(msi),schema,"Offline HTML Studio Extended" if cfg.extended else "Offline HTML Studio",
-                     "{0080EEF6-CC7A-4760-977C-0172F21EB955}" if cfg.extended else "{806221BE-155B-46D4-87D1-BE76097793B0}",
-                     "1.3.0","Zvi-Dorsz-Zion")
+                     "{4F28710B-1CF7-4F1A-AF75-5C98928DD5E9}" if cfg.extended else "{5C5346AE-F707-4E25-8C3B-B577C30308E3}",
+                     "1.4.0","Zvi-Dorsz-Zion")
 # Per-user, compressed package. The installer never changes the user's default browser.
 si = db.GetSummaryInformation(5)
 si.SetProperty(m.PID_WORDCOUNT,10)
@@ -87,7 +87,7 @@ m.add_data(db,"LaunchCondition",[("Installed OR VersionNT64","64-bit Windows is 
 upgrade_code="{B911F546-BC95-474B-8B5F-B17FB56B09EF}"
 legacy="{B48989DC-FC63-4F1C-9CC7-226DC0D8DD16}"
 m.add_data(db,"Property",[("UpgradeCode",upgrade_code),("SecureCustomProperties","OLDERSTUDIO;LEGACYSTUDIO")])
-m.add_data(db,"Upgrade",[(upgrade_code,None,"1.3.0",None,512,None,"OLDERSTUDIO")])
+m.add_data(db,"Upgrade",[(upgrade_code,None,"1.4.0",None,512,None,"OLDERSTUDIO")])
 m.add_data(db,"RegLocator",[("PriorVersion",1,r"Software\Microsoft\Windows\CurrentVersion\Uninstall" + "\\" + legacy,"DisplayVersion",18)])
 m.add_data(db,"AppSearch",[("LEGACYSTUDIO","PriorVersion")])
 m.add_data(db,"CustomAction",[("IncludeLegacy",51,"OLDERSTUDIO",legacy)])

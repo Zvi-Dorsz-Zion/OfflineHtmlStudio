@@ -38,8 +38,8 @@ with tempfile.TemporaryDirectory(prefix="build-", dir=ROOT) as tmp:
     manifest = ET.parse(SRC / "AndroidManifest.xml")
     ns = "{http://schemas.android.com/apk/res/android}"
     manifest.getroot().set("package", "il.local.htmlstudio")
-    manifest.getroot().set(ns + "versionCode", "5")
-    manifest.getroot().set(ns + "versionName", "1.4")
+    manifest.getroot().set(ns + "versionCode", "6")
+    manifest.getroot().set(ns + "versionName", "1.5")
     if args.extended:
         manifest.getroot().find("application").set(ns + "label", "סטודיו HTML מורחב")
     ET.register_namespace("android", ns[1:-1])
