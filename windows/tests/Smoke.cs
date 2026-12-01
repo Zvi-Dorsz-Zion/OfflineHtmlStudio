@@ -75,6 +75,53 @@ static class Smoke {
                 Call("Shortcut",Keys.Control|Keys.Shift|Keys.T);
                 if(Field("core")!=original || tabs.TabCount!=3) throw new Exception("reopen tab");
                 await Until(async ()=>await original.ExecuteScriptAsync("document.querySelector('textarea').value")=="\"unsaved\"","live form preserved on switch and reopen");
+                string libraryUrl="https://outside.invalid/custom/7/library.js";
+                string script="var tag=document.createElement('script');tag.src='"+libraryUrl+"';document.head.appendChild(tag);";
+                await original.ExecuteScriptAsync(script);
+                var missing=(System.Collections.Generic.SortedSet<string>)Field("missing");
+                await Until(()=>Task.FromResult(missing.Contains(libraryUrl)),"missing library identified");
+                string attachment=Path.Combine(root,"selected.js");
+                File.WriteAllText(attachment,"window.attachmentLoaded=true;");
+                var activeProject=Field("project");
+                var attach=app.GetType("HtmlStudio.OfflineLibraries").GetMethod("Attach",BindingFlags.Static|BindingFlags.NonPublic);
+                attach.Invoke(null,new object[]{Field("data"),activeProject.GetType().GetField("Host").GetValue(activeProject),libraryUrl,attachment});
+                original.Reload();
+                await Until(async ()=>await original.ExecuteScriptAsync("document.title==='reloaded'")=="true","reload before attachment test");
+                await original.ExecuteScriptAsync(script);
+                await Until(async ()=>await original.ExecuteScriptAsync("window.attachmentLoaded===true")=="true","selected file served");
+                await (Task)Call("OpenFiles",(object)new string[]{site});
+                core=(CoreWebView2)Field("core");
+                await Until(async ()=>await core.ExecuteScriptAsync("document.title==='reloaded'")=="true","reopened project ready");
+                await core.ExecuteScriptAsync(script);
+                await Until(async ()=>await core.ExecuteScriptAsync("window.attachmentLoaded===true")=="true","mapping persisted on reopen");
+                await (Task)Call("OpenFiles",(object)new string[]{zip});
+                core=(CoreWebView2)Field("core");
+                await Until(async ()=>await core.ExecuteScriptAsync("document.title==='module-ready'")=="true","isolated project ready");
+                await core.ExecuteScriptAsync(script);
+                missing=(System.Collections.Generic.SortedSet<string>)Field("missing");
+                await Until(()=>Task.FromResult(missing.Contains(libraryUrl)),"mapping isolated by project");
+                string[] addresses={"https://code.jquery.com/jquery-3.7.1.min.js","https://unpkg.com/leaflet@1.9.4/dist/leaflet.js","https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"};
+                foreach(string url in addresses)
+                    await core.ExecuteScriptAsync("var s=document.createElement('script');s.src='"+url+"';document.head.appendChild(s)");
+                await Until(async ()=>await core.ExecuteScriptAsync("window.jQuery && jQuery.fn.jquery==='3.7.1' && window.L && L.version==='1.9.4' && window.Chart && Chart.version==='4.4.9'")=="true","bundled scripting libraries");
+                string extendedUrl="https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js";
+                if(app.GetManifestResourceInfo("offline.libraries.json")!=null) {
+                    await core.ExecuteScriptAsync("var d=document.createElement('script');d.src='"+extendedUrl+"';document.head.appendChild(d)");
+                    await Until(async ()=>await core.ExecuteScriptAsync("window.d3 && d3.sum([2,3,5])===10")=="true","extended D3 calculation");
+                    await core.ExecuteScriptAsync("fetch('https://unpkg.com/katex@0.19.1/dist/fonts/KaTeX_Main-Regular.woff2').then(async r=>window.fontOK=r.headers.get('Content-Type').startsWith('font/woff2') && (await r.arrayBuffer()).byteLength>1000)");
+                    await Until(async ()=>await core.ExecuteScriptAsync("window.fontOK===true")=="true","extended font loaded offline");
+                } else {
+                    await core.ExecuteScriptAsync("var d=document.createElement('script');d.src='"+extendedUrl+"';document.head.appendChild(d)");
+                    await Until(()=>Task.FromResult(missing.Contains(extendedUrl)),"regular edition excludes extended catalog");
+                }
+                string map=Environment.GetEnvironmentVariable("STUDIO_TEST_MAP");
+                if(!String.IsNullOrEmpty(map)) {
+                    await (Task)Call("OpenFiles",(object)new string[]{map});
+                    core=(CoreWebView2)Field("core");
+                    await Until(async ()=>await core.ExecuteScriptAsync("window.THREE && THREE.REVISION==='128' && renderer.info.render.triangles>0 && !!document.querySelector('#stage canvas')")=="true","3D map rendered triangles");
+                    await core.ExecuteScriptAsync("window.oldCamera=camera.position.clone(); renderer.domElement.dispatchEvent(new WheelEvent('wheel',{deltaY:-120})); document.getElementById('yearIn').value='586';document.getElementById('eraSel').value='-1'; document.getElementById('jump').requestSubmit();");
+                    await Until(async ()=>await core.ExecuteScriptAsync("STATE.year===-586 && camera.position.distanceTo(window.oldCamera)>0.1")=="true","map camera and timeline controls");
+                }
                 File.AppendAllText(result,"PASS "+core.Environment.BrowserVersionString+Environment.NewLine);
                 code=0;
             } catch(Exception e) {File.AppendAllText(result,e.ToString());}

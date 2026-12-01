@@ -14,6 +14,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--sdk", type=Path, default=Path(os.getenv("ANDROID_HOME") or Path.home() / "AppData/Local/Android/Sdk"))
 parser.add_argument("--keystore", type=Path, default=Path.home() / ".android/debug.keystore")
 parser.add_argument("--output", type=Path, default=ROOT / "OfflineHtmlStudio.apk")
+parser.add_argument("--extended", action="store_true")
 args = parser.parse_args()
 bt = args.sdk / "build-tools/35.0.0"
 platform = args.sdk / "platforms/android-36/android.jar"
@@ -30,18 +31,24 @@ def run(*command):
 
 with tempfile.TemporaryDirectory(prefix="build-", dir=ROOT) as tmp:
     work = Path(tmp)
+    assets = SRC / "assets"
+    if args.extended:
+        from edition_assets import expanded_assets
+        assets = expanded_assets(work / "assets")
     manifest = ET.parse(SRC / "AndroidManifest.xml")
     ns = "{http://schemas.android.com/apk/res/android}"
     manifest.getroot().set("package", "il.local.htmlstudio")
-    manifest.getroot().set(ns + "versionCode", "4")
-    manifest.getroot().set(ns + "versionName", "1.3")
+    manifest.getroot().set(ns + "versionCode", "5")
+    manifest.getroot().set(ns + "versionName", "1.4")
+    if args.extended:
+        manifest.getroot().find("application").set(ns + "label", "סטודיו HTML מורחב")
     ET.register_namespace("android", ns[1:-1])
     manifest.write(work / "AndroidManifest.xml", encoding="utf-8", xml_declaration=True)
     compiled = work / "resources.zip"
     run(bt / "aapt2.exe", "compile", "--dir", SRC / "res", "-o", compiled)
     unsigned = work / "unsigned.apk"
     run(bt / "aapt2.exe", "link", "-I", platform, "--manifest", work / "AndroidManifest.xml",
-        "--min-sdk-version", "26", "--target-sdk-version", "35", "-A", SRC / "assets", "-o", unsigned, compiled)
+        "--min-sdk-version", "26", "--target-sdk-version", "35", "-A", assets, "-o", unsigned, compiled)
     classes = work / "classes"
     classes.mkdir()
     run(jdk / "javac.exe", "-encoding", "UTF-8", "-source", "8", "-target", "8", "-bootclasspath",

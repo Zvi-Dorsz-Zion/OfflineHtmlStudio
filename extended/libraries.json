@@ -1,0 +1,1139 @@
+[
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "@highlightjs/cdn-assets",
+    "version": "11.12.0",
+    "license": "BSD-3-Clause",
+    "notices": "ae50d1f841d3b8d7f2c5f603.txt",
+    "files": [
+      "highlight.min.js",
+      "styles/github.min.css"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "codemirror",
+    "version": "5.65.21",
+    "license": "MIT",
+    "notices": "7bbd2ad4bc48597f8c11e8b6.txt",
+    "files": [
+      "lib/codemirror.js",
+      "lib/codemirror.css",
+      "mode/javascript/javascript.js",
+      "mode/css/css.js",
+      "mode/xml/xml.js",
+      "mode/htmlmixed/htmlmixed.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "diff",
+    "version": "5.2.2",
+    "license": "BSD-3-Clause",
+    "notices": "703a5fb4079b298269110cf9.txt",
+    "files": [
+      "dist/diff.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "hammerjs",
+    "version": "2.0.10",
+    "license": "MIT",
+    "notices": "2d87411c8484ec384e5d0c1f.txt",
+    "files": [
+      "hammer.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "he",
+    "version": "1.2.0",
+    "license": "MIT",
+    "notices": "70a5dc0075b538e815e6514f.txt",
+    "files": [
+      "he.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "howler",
+    "version": "2.2.4",
+    "license": "MIT",
+    "notices": "72f8a4299ef429f018af8283.txt",
+    "files": [
+      "dist/howler.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "jspdf",
+    "version": "3.0.4",
+    "license": "MIT",
+    "notices": "b17d4ea2013c52c6bdc4b21a.txt",
+    "files": [
+      "dist/jspdf.umd.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "katex",
+    "version": "0.19.1",
+    "license": "MIT",
+    "notices": "70045cc8eaa54ec5edc7d848.txt",
+    "files": [
+      "dist/katex.min.js",
+      "dist/katex.min.css",
+      "dist/contrib/auto-render.min.js",
+      "dist/fonts/KaTeX_AMS-Regular.woff2",
+      "dist/fonts/KaTeX_AMS-Regular.woff",
+      "dist/fonts/KaTeX_AMS-Regular.ttf",
+      "dist/fonts/KaTeX_Caligraphic-Bold.woff2",
+      "dist/fonts/KaTeX_Caligraphic-Bold.woff",
+      "dist/fonts/KaTeX_Caligraphic-Bold.ttf",
+      "dist/fonts/KaTeX_Caligraphic-Regular.woff2",
+      "dist/fonts/KaTeX_Caligraphic-Regular.woff",
+      "dist/fonts/KaTeX_Caligraphic-Regular.ttf",
+      "dist/fonts/KaTeX_Fraktur-Bold.woff2",
+      "dist/fonts/KaTeX_Fraktur-Bold.woff",
+      "dist/fonts/KaTeX_Fraktur-Bold.ttf",
+      "dist/fonts/KaTeX_Fraktur-Regular.woff2",
+      "dist/fonts/KaTeX_Fraktur-Regular.woff",
+      "dist/fonts/KaTeX_Fraktur-Regular.ttf",
+      "dist/fonts/KaTeX_Main-Bold.woff2",
+      "dist/fonts/KaTeX_Main-Bold.woff",
+      "dist/fonts/KaTeX_Main-Bold.ttf",
+      "dist/fonts/KaTeX_Main-BoldItalic.woff2",
+      "dist/fonts/KaTeX_Main-BoldItalic.woff",
+      "dist/fonts/KaTeX_Main-BoldItalic.ttf",
+      "dist/fonts/KaTeX_Main-Italic.woff2",
+      "dist/fonts/KaTeX_Main-Italic.woff",
+      "dist/fonts/KaTeX_Main-Italic.ttf",
+      "dist/fonts/KaTeX_Main-Regular.woff2",
+      "dist/fonts/KaTeX_Main-Regular.woff",
+      "dist/fonts/KaTeX_Main-Regular.ttf",
+      "dist/fonts/KaTeX_Math-BoldItalic.woff2",
+      "dist/fonts/KaTeX_Math-BoldItalic.woff",
+      "dist/fonts/KaTeX_Math-BoldItalic.ttf",
+      "dist/fonts/KaTeX_Math-Italic.woff2",
+      "dist/fonts/KaTeX_Math-Italic.woff",
+      "dist/fonts/KaTeX_Math-Italic.ttf",
+      "dist/fonts/KaTeX_SansSerif-Bold.woff2",
+      "dist/fonts/KaTeX_SansSerif-Bold.woff",
+      "dist/fonts/KaTeX_SansSerif-Bold.ttf",
+      "dist/fonts/KaTeX_SansSerif-Italic.woff2",
+      "dist/fonts/KaTeX_SansSerif-Italic.woff",
+      "dist/fonts/KaTeX_SansSerif-Italic.ttf",
+      "dist/fonts/KaTeX_SansSerif-Regular.woff2",
+      "dist/fonts/KaTeX_SansSerif-Regular.woff",
+      "dist/fonts/KaTeX_SansSerif-Regular.ttf",
+      "dist/fonts/KaTeX_Script-Regular.woff2",
+      "dist/fonts/KaTeX_Script-Regular.woff",
+      "dist/fonts/KaTeX_Script-Regular.ttf",
+      "dist/fonts/KaTeX_Size1-Regular.woff2",
+      "dist/fonts/KaTeX_Size1-Regular.woff",
+      "dist/fonts/KaTeX_Size1-Regular.ttf",
+      "dist/fonts/KaTeX_Size2-Regular.woff2",
+      "dist/fonts/KaTeX_Size2-Regular.woff",
+      "dist/fonts/KaTeX_Size2-Regular.ttf",
+      "dist/fonts/KaTeX_Size3-Regular.woff2",
+      "dist/fonts/KaTeX_Size3-Regular.woff",
+      "dist/fonts/KaTeX_Size3-Regular.ttf",
+      "dist/fonts/KaTeX_Size4-Regular.woff2",
+      "dist/fonts/KaTeX_Size4-Regular.woff",
+      "dist/fonts/KaTeX_Size4-Regular.ttf",
+      "dist/fonts/KaTeX_Typewriter-Regular.woff2",
+      "dist/fonts/KaTeX_Typewriter-Regular.woff",
+      "dist/fonts/KaTeX_Typewriter-Regular.ttf"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "linkifyjs",
+    "version": "4.4.0",
+    "license": "MIT",
+    "notices": "f1ae4da731c362dd60ed6eb2.txt",
+    "files": [
+      "dist/linkify.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "markdown-it",
+    "version": "14.3.3",
+    "license": "MIT",
+    "notices": "0a91dc5095718f93c3a4f6d7.txt",
+    "files": [
+      "dist/markdown-it.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "marked",
+    "version": "12.0.2",
+    "license": "MIT",
+    "notices": "a6c7a07f115f3f9bc1db0fc3.txt",
+    "files": [
+      "marked.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "prismjs",
+    "version": "1.30.0",
+    "license": "MIT",
+    "notices": "2df018e3526d87bdb1febc22.txt",
+    "files": [
+      "prism.js",
+      "themes/prism.css"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "quill",
+    "version": "2.0.3",
+    "license": "BSD-3-Clause",
+    "notices": "2bfb41a9742c3c50a038e925.txt",
+    "files": [
+      "dist/quill.js",
+      "dist/quill.snow.css"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "screenfull",
+    "version": "5.2.0",
+    "license": "MIT",
+    "notices": "874bf9d5274fdbde9fdd528f.txt",
+    "files": [
+      "dist/screenfull.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "showdown",
+    "version": "2.1.0",
+    "license": "MIT",
+    "notices": "c8e5ac7dcc82b27b61c7455f.txt",
+    "files": [
+      "dist/showdown.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "tone",
+    "version": "14.9.17",
+    "license": "MIT",
+    "notices": "cc7edd89af941af0e9678674.txt",
+    "files": [
+      "build/Tone.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "wavesurfer.js",
+    "version": "7.12.12",
+    "license": "BSD-3-Clause",
+    "notices": "13f6c70d8524065f20faba5c.txt",
+    "files": [
+      "dist/wavesurfer.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "@picocss/pico",
+    "version": "2.1.1",
+    "license": "MIT",
+    "notices": "cd8863c6df029a6cd147937d.txt",
+    "files": [
+      "css/pico.min.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "@popperjs/core",
+    "version": "2.11.8",
+    "license": "MIT",
+    "notices": "4cd012380f801fa1e34112c6.txt",
+    "files": [
+      "dist/umd/popper.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "a11y-dialog",
+    "version": "8.1.5",
+    "license": "MIT",
+    "notices": "b134a52753bfed41f9e17c1a.txt",
+    "files": [
+      "dist/a11y-dialog.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "animate.css",
+    "version": "4.1.1",
+    "license": "MIT",
+    "notices": "623be541107f4bd70bfcd3e9.txt",
+    "files": [
+      "animate.min.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "autosize",
+    "version": "6.0.1",
+    "license": "MIT",
+    "notices": "fb2bcebd07a15f9f7d33f62f.txt",
+    "files": [
+      "dist/autosize.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "bootstrap",
+    "version": "5.3.9",
+    "license": "MIT",
+    "notices": "42c6f828f3a6cda1bb2a72e0.txt",
+    "files": [
+      "dist/js/bootstrap.bundle.min.js",
+      "dist/css/bootstrap.min.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "bulma",
+    "version": "1.0.4",
+    "license": "MIT",
+    "notices": "53ec12f111588dc8d0caef43.txt",
+    "files": [
+      "css/bulma.min.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "choices.js",
+    "version": "11.2.4",
+    "license": "MIT",
+    "notices": "055be8b181c88c1651acfa9d.txt",
+    "files": [
+      "public/assets/scripts/choices.min.js",
+      "public/assets/styles/choices.min.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "clipboard",
+    "version": "2.0.11",
+    "license": "MIT",
+    "notices": "05b4b55f686117ab3dbe97fb.txt",
+    "files": [
+      "dist/clipboard.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "flatpickr",
+    "version": "4.6.13",
+    "license": "MIT",
+    "notices": "430571212e180abd7a6fe9b3.txt",
+    "files": [
+      "dist/flatpickr.min.js",
+      "dist/flatpickr.min.css",
+      "dist/l10n/he.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "focus-trap",
+    "version": "7.8.0",
+    "license": "MIT",
+    "notices": "64211fba96a3b4d528a7af74.txt",
+    "files": [
+      "dist/focus-trap.umd.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "handlebars",
+    "version": "4.7.10",
+    "license": "MIT",
+    "notices": "ea51a4954f9caec32d79e18e.txt",
+    "files": [
+      "dist/handlebars.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "hotkeys-js",
+    "version": "3.13.15",
+    "license": "MIT",
+    "notices": "e91141f717b52caeb950ec15.txt",
+    "files": [
+      "dist/hotkeys.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "htmx.org",
+    "version": "2.0.11",
+    "license": "0BSD",
+    "notices": "08269eebdc66b4f434d2e11d.txt",
+    "files": [
+      "dist/htmx.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "knockout",
+    "version": "3.5.3",
+    "license": "MIT",
+    "notices": "3fc24de636bcf35e520b2fb3.txt",
+    "files": [
+      "build/output/knockout-latest.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "lazysizes",
+    "version": "5.3.2",
+    "license": "MIT",
+    "notices": "d41d7b62852616dfcda27b92.txt",
+    "files": [
+      "lazysizes.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "medium-zoom",
+    "version": "1.1.2",
+    "license": "MIT",
+    "notices": "a54833dc809dc944ab81b94e.txt",
+    "files": [
+      "dist/medium-zoom.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "milligram",
+    "version": "1.4.1",
+    "license": "MIT",
+    "notices": "4311e0e3c746108f321ce119.txt",
+    "files": [
+      "dist/milligram.min.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "mithril",
+    "version": "2.3.8",
+    "license": "MIT",
+    "notices": "9d4d184823bede06885b0a6b.txt",
+    "files": [
+      "mithril.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "modern-normalize",
+    "version": "3.0.1",
+    "license": "MIT",
+    "notices": "20135f144d6368dc6fe99e91.txt",
+    "files": [
+      "modern-normalize.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "mustache",
+    "version": "4.2.0",
+    "license": "MIT",
+    "notices": "362ae5d867f2238db39e1876.txt",
+    "files": [
+      "mustache.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "normalize.css",
+    "version": "8.0.1",
+    "license": "MIT",
+    "notices": "bb1cdca4e7e55d628aacea60.txt",
+    "files": [
+      "normalize.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "nouislider",
+    "version": "15.8.1",
+    "license": "MIT",
+    "notices": "d2938d2c8422452bdb8dcadf.txt",
+    "files": [
+      "dist/nouislider.min.js",
+      "dist/nouislider.min.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "nprogress",
+    "version": "0.2.0",
+    "license": "MIT",
+    "notices": "ae4337e0eb7e651962d2f469.txt",
+    "files": [
+      "nprogress.js",
+      "nprogress.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "preact",
+    "version": "10.29.8",
+    "license": "MIT",
+    "notices": "c56eb48c011bbd6dd41aabdc.txt",
+    "files": [
+      "dist/preact.umd.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "purecss",
+    "version": "3.1.0",
+    "license": "BSD-3-Clause",
+    "notices": "d20b2fd50a462209ad66860f.txt",
+    "files": [
+      "build/pure-min.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "react",
+    "version": "18.3.1",
+    "license": "MIT",
+    "notices": "8ea7eb4f65aa41c905001146.txt",
+    "files": [
+      "umd/react.production.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "react-dom",
+    "version": "18.3.1",
+    "license": "MIT",
+    "notices": "8ea7eb4f65aa41c905001146.txt",
+    "files": [
+      "umd/react-dom.production.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "sortablejs",
+    "version": "1.15.7",
+    "license": "MIT",
+    "notices": "b6c24328eb22f6cb2f81ea27.txt",
+    "files": [
+      "Sortable.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "sweetalert2",
+    "version": "11.26.26",
+    "license": "MIT",
+    "notices": "b81ac874766ebfabcf7940ff.txt",
+    "files": [
+      "dist/sweetalert2.all.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "swiper",
+    "version": "11.2.10",
+    "license": "MIT",
+    "notices": "8ec18bdcb4a0f4974ef53554.txt",
+    "files": [
+      "swiper-bundle.min.js",
+      "swiper-bundle.min.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "tabbable",
+    "version": "6.5.2",
+    "license": "MIT",
+    "notices": "8e39aefa084c22f21cf78088.txt",
+    "files": [
+      "dist/index.umd.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "tippy.js",
+    "version": "6.3.7",
+    "license": "MIT",
+    "notices": "3c7519ad13e94ec4f2a583a4.txt",
+    "files": [
+      "dist/tippy-bundle.umd.min.js",
+      "dist/tippy.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "toastify-js",
+    "version": "1.12.0",
+    "license": "MIT",
+    "notices": "5e6666cd48c7e4c59b63d135.txt",
+    "files": [
+      "src/toastify.js",
+      "src/toastify.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "tom-select",
+    "version": "2.7.0",
+    "license": "Apache-2.0",
+    "notices": "6dcf79174743ddd0de07a2ef.txt",
+    "files": [
+      "dist/js/tom-select.complete.min.js",
+      "dist/css/tom-select.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "vue",
+    "version": "3.5.46",
+    "license": "MIT",
+    "notices": "2d57a884d235a85a4cd2959c.txt",
+    "files": [
+      "dist/vue.global.prod.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "water.css",
+    "version": "2.1.1",
+    "license": "MIT",
+    "notices": "b4d10e820d111ddc2b767662.txt",
+    "files": [
+      "out/water.css"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "wnumb",
+    "version": "1.2.0",
+    "license": "MIT",
+    "notices": "2b74a2c388cc030f0b6471fb.txt",
+    "files": [
+      "wNumb.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "big.js",
+    "version": "7.0.1",
+    "license": "MIT",
+    "notices": "66d18428a6fd9e8fd5c71ae4.txt",
+    "files": [
+      "big.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "bignumber.js",
+    "version": "9.3.1",
+    "license": "MIT",
+    "notices": "66d18428a6fd9e8fd5c71ae4.txt",
+    "files": [
+      "bignumber.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "dayjs",
+    "version": "1.11.23",
+    "license": "MIT",
+    "notices": "5ea6aa4248f066f30d0c12ce.txt",
+    "files": [
+      "dayjs.min.js",
+      "locale/he.js",
+      "plugin/utc.js",
+      "plugin/timezone.js",
+      "plugin/customParseFormat.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "decimal.js",
+    "version": "10.6.0",
+    "license": "MIT",
+    "notices": "64222c0cb2275d1f513d6f5b.txt",
+    "files": [
+      "decimal.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "dexie",
+    "version": "4.4.7",
+    "license": "Apache-2.0",
+    "notices": "11b4eca4de99cc6836be5ddb.txt",
+    "files": [
+      "dist/dexie.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "fflate",
+    "version": "0.8.3",
+    "license": "MIT",
+    "notices": "8d6e0e7045625393e112d249.txt",
+    "files": [
+      "umd/index.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "file-saver",
+    "version": "2.0.5",
+    "license": "MIT",
+    "notices": "c940eb11a0febd80ed6f2e34.txt",
+    "files": [
+      "dist/FileSaver.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "fraction.js",
+    "version": "5.3.4",
+    "license": "MIT",
+    "notices": "1170f01cf02ca6bc79d36a3d.txt",
+    "files": [
+      "dist/fraction.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "idb-keyval",
+    "version": "6.3.0",
+    "license": "Apache-2.0",
+    "notices": "7bec36b161433ee3ec3a2813.txt",
+    "files": [
+      "dist/umd.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "immer",
+    "version": "9.0.21",
+    "license": "MIT",
+    "notices": "cd88e2b38ba5bea781b457bd.txt",
+    "files": [
+      "dist/immer.umd.production.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "immutable",
+    "version": "5.2.1",
+    "license": "MIT",
+    "notices": "ebfdd1542c10288a39af47df.txt",
+    "files": [
+      "dist/immutable.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "js-yaml",
+    "version": "4.3.2",
+    "license": "MIT",
+    "notices": "d12a3a21bda89be7fddbb19b.txt",
+    "files": [
+      "dist/js-yaml.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "jszip",
+    "version": "3.10.2",
+    "license": "(MIT OR GPL-3.0-or-later)",
+    "notices": "e42cd3d51a9ce2d7a044f95f.txt",
+    "files": [
+      "dist/jszip.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "localforage",
+    "version": "1.10.0",
+    "license": "Apache-2.0",
+    "notices": "409e434c0156a1a8ae78fe7e.txt",
+    "files": [
+      "dist/localforage.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "lodash",
+    "version": "4.18.1",
+    "license": "MIT",
+    "notices": "0b568458702ad7f30e9e8fda.txt",
+    "files": [
+      "lodash.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "lunr",
+    "version": "2.3.9",
+    "license": "MIT",
+    "notices": "f6b9bea884d58eef25fddaca.txt",
+    "files": [
+      "lunr.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "luxon",
+    "version": "3.7.2",
+    "license": "MIT",
+    "notices": "b2be2a6771278c93d44dd9d2.txt",
+    "files": [
+      "build/global/luxon.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "lz-string",
+    "version": "1.5.0",
+    "license": "MIT",
+    "notices": "fa9f0a4b22a44e046dc0dab6.txt",
+    "files": [
+      "libs/lz-string.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "mathjs",
+    "version": "14.9.1",
+    "license": "Apache-2.0",
+    "notices": "46fabf8ba6ca61df50b2030b.txt",
+    "files": [
+      "lib/browser/math.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "minisearch",
+    "version": "7.2.0",
+    "license": "MIT",
+    "notices": "e15c0b7544a9453184e77c57.txt",
+    "files": [
+      "dist/umd/index.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "moment",
+    "version": "2.31.0",
+    "license": "MIT",
+    "notices": "f3fa64e68309337c1bc07568.txt",
+    "files": [
+      "min/moment.min.js",
+      "locale/he.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "numeral",
+    "version": "2.0.6",
+    "license": "MIT",
+    "notices": "6e9f0b89eef38d829d75576b.txt",
+    "files": [
+      "min/numeral.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "papaparse",
+    "version": "5.7.1",
+    "license": "MIT",
+    "notices": "8c99d44c9493eec6a69d88cd.txt",
+    "files": [
+      "papaparse.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "qs",
+    "version": "6.17.1",
+    "license": "BSD-3-Clause",
+    "notices": "74d7f2ef99c8656575a6dbbc.txt",
+    "files": [
+      "dist/qs.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "ramda",
+    "version": "0.32.0",
+    "license": "MIT",
+    "notices": "1bc2d84c9adc414061d302da.txt",
+    "files": [
+      "dist/ramda.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "rxjs",
+    "version": "7.8.2",
+    "license": "Apache-2.0",
+    "notices": "4ca2d2eb6636bb6931ef00ab.txt",
+    "files": [
+      "dist/bundles/rxjs.umd.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "tinycolor2",
+    "version": "1.6.0",
+    "license": "MIT",
+    "notices": "f0b01d7c27b3fefadf7ac970.txt",
+    "files": [
+      "dist/tinycolor-min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "underscore",
+    "version": "1.13.8",
+    "license": "MIT",
+    "notices": "5fe63e79425d9296fb20a930.txt",
+    "files": [
+      "underscore-umd-min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "validator",
+    "version": "13.15.35",
+    "license": "MIT",
+    "notices": "d57f5cd5da66b5a2099f46b7.txt",
+    "files": [
+      "validator.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "animejs",
+    "version": "3.2.2",
+    "license": "MIT",
+    "notices": "c6933a612ba16f602ef48897.txt",
+    "files": [
+      "lib/anime.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "cropperjs",
+    "version": "1.7.0",
+    "license": "MIT",
+    "notices": "8e73431b43d505d52ab64c65.txt",
+    "files": [
+      "dist/cropper.min.js",
+      "dist/cropper.min.css"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "d3",
+    "version": "7.9.2",
+    "license": "ISC",
+    "notices": "dfd3916622f5f66f001a5c9e.txt",
+    "files": [
+      "dist/d3.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "dom-to-image",
+    "version": "2.6.0",
+    "license": "MIT",
+    "notices": "3eacdc31e6ceba1eb56d60fc.txt",
+    "files": [
+      "dist/dom-to-image.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "earcut",
+    "version": "2.2.4",
+    "license": "ISC",
+    "notices": "e73a3341b7e318f715fb1ee6.txt",
+    "files": [
+      "dist/earcut.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "echarts",
+    "version": "5.6.0",
+    "license": "Apache-2.0",
+    "notices": "857dd18394f238653c226a65.txt",
+    "files": [
+      "dist/echarts.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "fabric",
+    "version": "5.5.2",
+    "license": "MIT",
+    "notices": "ab4b846b5ef398cff74e16db.txt",
+    "files": [
+      "dist/fabric.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "gl-matrix",
+    "version": "3.4.4",
+    "license": "MIT",
+    "notices": "ebbe74f198bf9e4e19986469.txt",
+    "files": [
+      "gl-matrix-min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "html2canvas",
+    "version": "1.4.1",
+    "license": "MIT",
+    "notices": "9e0f38ae58e94dc4eaee36d1.txt",
+    "files": [
+      "dist/html2canvas.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "konva",
+    "version": "9.3.22",
+    "license": "MIT",
+    "notices": "02677f01cb888bfed262c692.txt",
+    "files": [
+      "konva.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "lottie-web",
+    "version": "5.13.0",
+    "license": "MIT",
+    "notices": "7e3962bbe9971252f5283bbc.txt",
+    "files": [
+      "build/player/lottie.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "matter-js",
+    "version": "0.20.0",
+    "license": "MIT",
+    "notices": "a3f1fbf9bc5a66a315a2d39d.txt",
+    "files": [
+      "build/matter.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "paper",
+    "version": "0.17.0",
+    "license": "MIT",
+    "notices": "eac29fd10887244ac9b3d286.txt",
+    "files": [
+      "dist/paper-full.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "popmotion",
+    "version": "11.0.5",
+    "license": "MIT",
+    "notices": "b665cb62fc3024921fb3f98d.txt",
+    "files": [
+      "dist/popmotion.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "proj4",
+    "version": "2.23.0",
+    "license": "MIT",
+    "notices": "2a94e5e238a1cd216d0bae26.txt",
+    "files": [
+      "dist/proj4.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "roughjs",
+    "version": "4.6.6",
+    "license": "MIT",
+    "notices": "da79bb44b1108d33cc66b0e8.txt",
+    "files": [
+      "bundled/rough.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "signature_pad",
+    "version": "5.1.8",
+    "license": "MIT",
+    "notices": "4ed8c3d701c5f1c88812c8c4.txt",
+    "files": [
+      "dist/signature_pad.umd.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "svg.js",
+    "version": "2.7.1",
+    "license": "MIT",
+    "notices": "debf416560b49ec471de4417.txt",
+    "files": [
+      "dist/svg.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "topojson-client",
+    "version": "3.1.0",
+    "license": "ISC",
+    "notices": "140e4489d9507aedeb615404.txt",
+    "files": [
+      "dist/topojson-client.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "two.js",
+    "version": "0.8.24",
+    "license": "MIT",
+    "notices": "a858d4b89c49924248c5066f.txt",
+    "files": [
+      "build/two.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "uplot",
+    "version": "1.6.32",
+    "license": "MIT",
+    "notices": "c1cbf5f63a7cbcec43ae5e76.txt",
+    "files": [
+      "dist/uPlot.iife.min.js",
+      "dist/uPlot.min.css"
+    ]
+  }
+]

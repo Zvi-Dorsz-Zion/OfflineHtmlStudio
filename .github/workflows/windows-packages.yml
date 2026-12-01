@@ -2,6 +2,14 @@ name: Windows offline packages
 on:
   workflow_dispatch:
     inputs:
+      release_tag:
+        description: Tag of the destination draft release
+        type: string
+        required: true
+      test_android:
+        description: Run optional Android emulator regression tests
+        type: boolean
+        default: false
       build_windows:
         description: Build and test the Windows packages
         type: boolean
@@ -10,6 +18,7 @@ permissions:
   contents: read
 jobs:
   signed-apk:
+    if: inputs.test_android
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -17,7 +26,8 @@ jobs:
       - name: Read draft asset
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download studio-1.3 --repo "$GITHUB_REPOSITORY" -p '*.apk' -D apk
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" -p '*Regular*.apk' -D apk
       - uses: actions/upload-artifact@v4
         with:
           name: signed-apk
@@ -49,6 +59,12 @@ jobs:
             python3 app/test_permissions.py
   package:
     if: inputs.build_windows
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [Regular, Extended]
+    env:
+      STUDIO_EDITION: ${{ matrix.edition }}
     runs-on: windows-2022
     timeout-minutes: 40
     permissions:
@@ -83,7 +99,9 @@ jobs:
         shell: pwsh
         run: |
           $sdk = (Resolve-Path windows/build/sdk/Microsoft.Web.WebView2.1.0.2792.45).Path
-          python windows/build_windows.py --sdk $sdk --package
+          $extra = @()
+          if ($env:STUDIO_EDITION -eq "Extended") { $extra += "--extended" }
+          python windows/build_windows.py --sdk $sdk --package @extra
           if ($LASTEXITCODE) { throw "Build failed" }
       - name: Verify the portable ZIP with its bundled browser
         shell: pwsh
@@ -118,12 +136,20 @@ jobs:
       - name: Attach verified files to the draft release
         shell: pwsh
         env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          $release = gh release view studio-1.3 --json isDraft | ConvertFrom-Json
+          $release = gh release view $env:RELEASE_TAG --json isDraft,targetCommitish | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.targetCommitish -ne $env:GITHUB_SHA) { throw 'Draft target differs from tested source' }
           if (!$release.isDraft) {throw 'Expected an existing draft'}
           $files = @(Get-ChildItem windows/build/release -File | ForEach-Object FullName)
           if ($files.Count -ne 3) {throw 'Expected three packages'}
-          gh release upload studio-1.3 @files
+          $assets = foreach ($f in $files) {
+            $name = [IO.Path]::GetFileName($f)
+            $path = "windows/build/$($env:STUDIO_EDITION)-$name"
+            Copy-Item -LiteralPath $f -Destination $path
+            $path
+          }
+          gh release upload $env:RELEASE_TAG @assets
           if ($LASTEXITCODE) {throw 'Asset upload failed'}
           $files | ForEach-Object { Get-FileHash $_ | Select-Object Hash,Path }

@@ -14,6 +14,9 @@ namespace HtmlStudio {
         FormWindowState previous;
         internal Studio(string dataFolder,string initial) {
             data=dataFolder; Text="סטודיו HTML"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+#if EXTENDED
+            Text="סטודיו HTML מורחב";
+#endif
             StartPosition=FormStartPosition.CenterScreen; Size=new Size(1060,720); MinimumSize=new Size(720,480);
             Font=new Font("Segoe UI",10); RightToLeft=RightToLeft.Yes;
             tabs.Dock=DockStyle.Fill; tabs.DrawMode=TabDrawMode.OwnerDrawFixed;

@@ -29,6 +29,11 @@ public class ProjectTab extends Fragment {
     private File library;
     private String project;
     private boolean busy;
+    private static final int PICK_LIBRARY=9;
+    private final Set<String> missing=new LinkedHashSet<>();
+    private Button missingButton;
+    private OfflineLibraries libraries;
+    private String pendingLibrary;
     private String snapshot;
     private static final Map<String,Integer> readers=new HashMap<>();
     private static final Set<String> retired=new HashSet<>();
@@ -64,6 +69,7 @@ public class ProjectTab extends Fragment {
                 for(String prefix:new String[]{"name.","page.","time.","source.","copy.","hash."}) e.remove(prefix+id);
                 e.apply();
                 host().libraryChanged(id);
+                ProjectFiles.discardIncomplete(OfflineLibraries.directory(host(),id));
                 WebStorage.getInstance().deleteOrigin("https://"+id+".htmlstudio.invalid");
                 releaseSnapshot(library,folder,true);
             }).show();
@@ -169,6 +175,7 @@ public class ProjectTab extends Fragment {
         p.topMargin = dp(top); box.addView(view, p);
     }
     private void clearViewer() {
+        pendingLibrary=null; libraries=null; missing.clear(); missingButton=null;
         requests.clear();
         if(asking!=null) cancelRequest(asking.key);
         if(downloads!=null){downloads.close();downloads=null;}
@@ -219,6 +226,13 @@ public class ProjectTab extends Fragment {
     }
     @Override public void onActivityResult(int req,int result,Intent data) {
         super.onActivityResult(req,result,data);
+        if(req==PICK_LIBRARY) {
+            String url=pendingLibrary;
+            pendingLibrary=null;
+            if(result==Activity.RESULT_OK && data!=null && data.getData()!=null && url!=null && libraries!=null)
+                attachLibrary(url,data.getData());
+            return;
+        }
         if(req==SAVE) {
             if(downloads!=null) downloads.destination(result==Activity.RESULT_OK && data!=null?data.getData():null);
             return;
@@ -321,6 +335,27 @@ public class ProjectTab extends Fragment {
             prefs.edit().putString("page."+id,pages.get(i)).apply(); open(id);
         }).show();
     }
+    private void chooseLibrary() {
+        String[] urls=missing.toArray(new String[0]);
+        String[] labels=new String[urls.length];
+        for(int i=0;i<urls.length;i++) labels[i]=OfflineLibraries.label(urls[i]);
+        new AlertDialog.Builder(host()).setTitle("בחירת ספרייה חסרה").setItems(labels,(d,i)->{
+            pendingLibrary=urls[i]; pick(PICK_LIBRARY);
+        }).setNegativeButton("ביטול",null).show();
+    }
+    private void attachLibrary(String url,Uri source) {
+        Activity activity=host();
+        OfflineLibraries target=libraries;
+        new Thread(()->{
+            try(InputStream in=activity.getContentResolver().openInputStream(source)) {
+                if(in==null) throw new IOException("הקובץ אינו זמין");
+                target.attach(url,in);
+                activity.runOnUiThread(()->{if(libraries==target && web!=null) web.reload();});
+            } catch(Exception e) {
+                activity.runOnUiThread(()->{if(isAdded() && libraries==target) alert("הצירוף נכשל",e.getMessage());});
+            }
+        },"attach-library").start();
+    }
     private void open(String id) {
         clearViewer(); project=id; host().refresh();
         synchronized(messages) { messages.clear(); }
@@ -338,6 +373,11 @@ public class ProjectTab extends Fragment {
         title.setPadding(dp(8),0,dp(8),0); bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         Button menuButton=button("תפריט",false,() -> {});
         bar.addView(menuButton);
+        try { libraries=new OfflineLibraries(host(),id); }
+        catch(IOException e) {alert("פתיחת הספריות נכשלה",e.getMessage());}
+        final OfflineLibraries assets=libraries;
+        missingButton=button("ספריות חסרות",false,this::chooseLibrary);
+        missingButton.setVisibility(View.GONE); screen.addView(missingButton);
         web=new WebView(host());
         screen.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         WebSettings settings=web.getSettings();
@@ -350,7 +390,10 @@ public class ProjectTab extends Fragment {
         downloads=new Downloads(this,web,"https://"+host,SAVE);
         web.setWebViewClient(new WebViewClient(){
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon) {
-                if(v==web && downloads!=null) downloads.reset();
+                if(v==web) {
+                    missing.clear(); missingButton.setVisibility(View.GONE);
+                    if(downloads!=null) downloads.reset();
+                }
             }
             @Override public void onPageFinished(WebView v,String url) {
                 if(v==web && downloads!=null) downloads.install(url);
@@ -358,6 +401,20 @@ public class ProjectTab extends Fragment {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest r) {
                 Uri u=r.getUrl();
                 if (!"https".equals(u.getScheme()) || !host.equals(u.getHost()) || u.getPort()!=-1) {
+                    if(assets!=null && !r.isForMainFrame() && ("https".equals(u.getScheme()) || "http".equals(u.getScheme()))
+                            && ("GET".equals(r.getMethod()) || "HEAD".equals(r.getMethod()))) {
+                        String mime=OfflineLibraries.kind(r);
+                        try {
+                            WebResourceResponse response=assets.open(r,"https://"+host,mime);
+                            if(response!=null) return response;
+                        } catch(IOException e) {record(e.toString());}
+                        if(mime!=null) view.post(()->{
+                            if(web==view && missing.size()<200 && missing.add(u.toString())) {
+                                missingButton.setText("ספריות חסרות ("+missing.size()+") · בחירת קובץ מקומי");
+                                missingButton.setVisibility(View.VISIBLE);
+                            }
+                        });
+                    }
                     record("בקשה מחוץ לפרויקט: "+u); return ProjectFiles.error(403,"Offline");
                 }
                 if (!"GET".equals(r.getMethod()) && !"HEAD".equals(r.getMethod())) {

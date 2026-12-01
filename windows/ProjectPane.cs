@@ -22,6 +22,8 @@ namespace HtmlStudio {
         readonly Queue<string> messages = new Queue<string>();
         readonly JavaScriptSerializer json = new JavaScriptSerializer();
         readonly List<string> recent = new List<string>();
+        readonly SortedSet<string> missing = new SortedSet<string>(StringComparer.Ordinal);
+        readonly Button missingButton = new Button { Dock=DockStyle.Top, Height=32, Visible=false };
         FileSystemWatcher watcher;
         LocalProject project;
         CoreWebView2 core;
@@ -46,7 +48,7 @@ namespace HtmlStudio {
             status.TextAlign = ContentAlignment.MiddleRight; status.Padding = new Padding(8,0,8,0);
             journal.Dock = DockStyle.Bottom; journal.Height = 152; journal.Multiline = true; journal.ReadOnly = true;
             journal.ScrollBars = ScrollBars.Both; journal.WordWrap = false; journal.RightToLeft = RightToLeft.No;
-            journal.Visible = false; Controls.Add(body); Controls.Add(journal); Controls.Add(bar); Controls.Add(status);
+            journal.Visible = false; Controls.Add(body); missingButton.Click+=(s,e)=>PickLibrary(); Controls.Add(missingButton); Controls.Add(journal); Controls.Add(bar); Controls.Add(status);
             foreach (Control target in new Control[]{this,bar,library,body,status}) AcceptDrop(target);
             refresh.Tick += delegate { refresh.Stop(); Reload(); };
         }
@@ -115,7 +117,7 @@ namespace HtmlStudio {
                 view.CoreWebView2.ClearVirtualHostNameToFolderMapping(project.Host);
                 view.CoreWebView2.Navigate("about:blank"); project.Dispose(); project = null;
             }
-            journal.Visible=false; view.Visible=false; library.Visible=true; owner.Caption(this,"ספרייה");
+            ClearMissing(); journal.Visible=false; view.Visible=false; library.Visible=true; owner.Caption(this,"ספרייה");
             while (library.Controls.Count>0) library.Controls[0].Dispose();
             var title=new Label { Text="סטודיו HTML",Font=new Font(Font.FontFamily,28,FontStyle.Bold),ForeColor=ink,AutoSize=true };
             var note=new Label { Text="גררו לכאן תיקיית פרויקט, קובץ HTML או ZIP",ForeColor=ink,AutoSize=true,Margin=new Padding(4,6,4,20) };
@@ -144,10 +146,28 @@ namespace HtmlStudio {
                 Uri u;
                 if (Uri.TryCreate(e.Request.Uri,UriKind.Absolute,out u) &&
                     (Allowed(u) || u.Scheme=="data" || u.Scheme=="blob" || u.Scheme=="about")) return;
+                if (project!=null && u!=null && (u.Scheme=="http" || u.Scheme=="https") &&
+                    (e.Request.Method=="GET" || e.Request.Method=="HEAD") &&
+                    e.ResourceContext!=CoreWebView2WebResourceContext.Document) {
+                    string url=e.Request.Uri, mime=OfflineLibraries.Kind(u,e.ResourceContext);
+                    try {
+                        var stream=OfflineLibraries.Open(data,project.Host,url,ref mime);
+                        if(stream!=null) {
+                            if(e.Request.Method=="HEAD") { stream.Dispose(); stream=null; }
+                            e.Response=core.Environment.CreateWebResourceResponse(stream,200,"OK","Content-Type: "+mime+
+                                "\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nAccess-Control-Allow-Origin: https://"+project.Host);
+                            return;
+                        }
+                        if(mime!=null && missing.Count<200 && missing.Add(url)) {
+                            missingButton.Text="ספריות חסרות ("+missing.Count+") · בחירת קובץ מקומי";
+                            missingButton.Visible=true;
+                        }
+                    } catch(IOException err) { Log(err.Message); }
+                }
                 Log("בקשה מחוץ לפרויקט · "+e.Request.Uri);
                 e.Response=core.Environment.CreateWebResourceResponse(null,403,"Offline","Content-Length: 0");
             };
-            core.NavigationStarting += (s,e) => { if (!LocalNavigation(e.Uri)) { e.Cancel=true; Log("ניווט נחסם · "+e.Uri); } };
+            core.NavigationStarting += (s,e) => { if (LocalNavigation(e.Uri)) ClearMissing(); if (!LocalNavigation(e.Uri)) { e.Cancel=true; Log("ניווט נחסם · "+e.Uri); } };
             core.FrameNavigationStarting += (s,e) => { if (!LocalNavigation(e.Uri) && !e.Uri.StartsWith("data:",StringComparison.OrdinalIgnoreCase)) e.Cancel=true; };
             core.NewWindowRequested += (s,e) => { e.Handled=true; if (LocalNavigation(e.Uri)) core.Navigate(e.Uri); else Log("קישור חיצוני · "+e.Uri); };
             core.LaunchingExternalUriScheme += (s,e) => e.Cancel=true;
@@ -248,6 +268,25 @@ namespace HtmlStudio {
                     if(d.ShowDialog(this)==DialogResult.OK && list.SelectedItem!=null) core.Navigate(project.Url((string)list.SelectedItem));
                 }
             } catch(Exception e) { ShowError(e.Message); }
+        }
+        void ClearMissing() { missing.Clear(); missingButton.Visible=false; }
+        void PickLibrary() {
+            if(project==null || missing.Count==0) return;
+            var current=project;
+            using(var dialog=new Form {Text="ספריות חסרות",Width=780,Height=300,StartPosition=FormStartPosition.CenterParent})
+            using(var list=new ListBox {Dock=DockStyle.Fill,HorizontalScrollbar=true})
+            using(var ok=new Button {Text="בחר קובץ מקומי",Dock=DockStyle.Bottom,DialogResult=DialogResult.OK}) {
+                var urls=missing.ToArray();
+                list.Items.AddRange(urls.Select(OfflineLibraries.Label).Cast<object>().ToArray()); list.SelectedIndex=0;
+                dialog.Controls.Add(list); dialog.Controls.Add(ok); dialog.AcceptButton=ok;
+                if(dialog.ShowDialog(this)!=DialogResult.OK || list.SelectedItem==null) return;
+                string url=urls[list.SelectedIndex];
+                using(var file=new OpenFileDialog {Filter="קובצי ספרייה|*.js;*.mjs;*.css|כל הקבצים|*.*"}) {
+                    if(file.ShowDialog(this)!=DialogResult.OK || project!=current) return;
+                    try { OfflineLibraries.Attach(data,current.Host,url,file.FileName); Reload(); }
+                    catch(Exception err) { ShowError(err.Message); }
+                }
+            }
         }
         void ToggleLog() { journal.Visible=!journal.Visible; if(journal.Visible) journal.Lines=messages.Count==0?new[]{"טרם נרשמו הודעות"}:messages.ToArray(); }
         internal bool Empty { get { return project==null && !opening; } }

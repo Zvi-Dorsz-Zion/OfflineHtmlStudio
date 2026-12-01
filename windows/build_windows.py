@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import sys
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 import msilib as m
 from msilib import schema, sequence
@@ -12,13 +13,16 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "build"
-APP = BUILD / "app"
-DIST = BUILD / "release"
 SDK = Path.home() / ".nuget/packages/microsoft.web.webview2/1.0.2792.45"
 args = argparse.ArgumentParser()
+args.add_argument("--build-dir", type=Path, default=BUILD)
 args.add_argument("--sdk", type=Path, default=SDK)
 args.add_argument("--package", action="store_true", help="also bundle the downloaded Microsoft runtimes")
+args.add_argument("--extended", action="store_true")
 cfg = args.parse_args()
+BUILD = cfg.build_dir.resolve()
+APP = BUILD / "app"
+DIST = BUILD / "release"
 os.chdir(ROOT)
 for folder in (APP, DIST, BUILD / "temp"):
     folder.mkdir(parents=True, exist_ok=True)
@@ -39,13 +43,26 @@ im.save(icon, sizes=[(i,i) for i in (16,24,32,48,64,128,256)])
 
 sdk_lib = sdk / "lib/net462"
 libs = ["Microsoft.Web.WebView2.Core", "Microsoft.Web.WebView2.WinForms"]
-def compile_cs(output, sources, refs):
+def compile_cs(output, sources, refs, resources=()):
+    # A response file keeps the extended catalog within the Windows command-line limit.
+    argfile = BUILD / "temp" / (output.stem + ".rsp")
+    argfile.write_text("\n".join('"/resource:'+str(path)+',offline.'+path.name+'"' for path in resources),encoding="utf-8-sig")
     subprocess.run([str(csc), "/nologo", "/optimize+", "/platform:x64", "/target:winexe",
                     "/win32icon:"+str(icon), "/out:"+str(output)] +
-                   ["/reference:"+str(ref)+".dll" for ref in refs] + sources, check=True)
-compile_cs(APP/"OfflineHtmlStudio.exe", ["Program.cs","LocalProject.cs","Studio.cs","ProjectPane.cs"],
+                   ["/reference:"+str(ref)+".dll" for ref in refs] +
+                   ["@"+str(argfile)] + (["/define:EXTENDED"] if cfg.extended else []) + sources, check=True)
+assets = ROOT.parent / "app/src/main/assets"
+if cfg.extended:
+    sys.path.insert(0,str(ROOT.parent))
+    from edition_assets import expanded_assets
+    assets_work = tempfile.TemporaryDirectory(dir=BUILD / "temp")
+    assets = expanded_assets(Path(assets_work.name) / "assets")
+compile_cs(APP/"OfflineHtmlStudio.exe", ["Program.cs","LocalProject.cs","Studio.cs","ProjectPane.cs","OfflineLibraries.cs"],
            ["System.Windows.Forms","System.Drawing","System.IO.Compression","System.IO.Compression.FileSystem",
-            "System.Web.Extensions",csc.parent/"WPF/WindowsBase"]+[sdk_lib/name for name in libs])
+            "System.Web.Extensions",csc.parent/"WPF/WindowsBase"]+[sdk_lib/name for name in libs],
+           sorted((assets/"offline").iterdir()))
+if cfg.extended:
+    assets_work.cleanup()
 for name in libs:
     shutil.copy2(sdk_lib/(name+".dll"),APP)
 shutil.copy2(sdk/"runtimes/win-x64/native/WebView2Loader.dll",APP)
@@ -55,8 +72,9 @@ shutil.copytree(ROOT.parent/"app/src/main/assets/demo",APP/"demo",dirs_exist_ok=
 compile_cs(BUILD/"Setup.exe",["Setup.cs"],["System.Windows.Forms","System.Drawing"])
 shutil.copy2(BUILD/"Setup.exe",APP/"InstallResult.exe")
 msi = DIST/"OfflineHtmlStudio-Windows-x64.msi"
-db = m.init_database(str(msi),schema,"Offline HTML Studio","{799410F4-B383-4E07-8314-D9F657A56103}",
-                     "1.2.0","Zvi-Dorsz-Zion")
+db = m.init_database(str(msi),schema,"Offline HTML Studio Extended" if cfg.extended else "Offline HTML Studio",
+                     "{0080EEF6-CC7A-4760-977C-0172F21EB955}" if cfg.extended else "{806221BE-155B-46D4-87D1-BE76097793B0}",
+                     "1.3.0","Zvi-Dorsz-Zion")
 # Per-user, compressed package. The installer never changes the user's default browser.
 si = db.GetSummaryInformation(5)
 si.SetProperty(m.PID_WORDCOUNT,10)
@@ -69,7 +87,7 @@ m.add_data(db,"LaunchCondition",[("Installed OR VersionNT64","64-bit Windows is 
 upgrade_code="{B911F546-BC95-474B-8B5F-B17FB56B09EF}"
 legacy="{B48989DC-FC63-4F1C-9CC7-226DC0D8DD16}"
 m.add_data(db,"Property",[("UpgradeCode",upgrade_code),("SecureCustomProperties","OLDERSTUDIO;LEGACYSTUDIO")])
-m.add_data(db,"Upgrade",[(upgrade_code,None,"1.2.0",None,0,None,"OLDERSTUDIO")])
+m.add_data(db,"Upgrade",[(upgrade_code,None,"1.3.0",None,512,None,"OLDERSTUDIO")])
 m.add_data(db,"RegLocator",[("PriorVersion",1,r"Software\Microsoft\Windows\CurrentVersion\Uninstall" + "\\" + legacy,"DisplayVersion",18)])
 m.add_data(db,"AppSearch",[("LEGACYSTUDIO","PriorVersion")])
 m.add_data(db,"CustomAction",[("IncludeLegacy",51,"OLDERSTUDIO",legacy)])
