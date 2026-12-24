@@ -9,3 +9,5 @@
 *.keystore
 *.iml
 __pycache__/
+/*.msi
+/*.zip
