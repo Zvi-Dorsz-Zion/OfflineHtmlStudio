@@ -67,6 +67,46 @@
   },
   {
     "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "html2pdf.js",
+    "version": "0.10.1",
+    "license": "MIT",
+    "notices": "8ad8643de802761474f3db9d.txt",
+    "files": [
+      "dist/html2pdf.bundle.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "jsbarcode",
+    "version": "3.11.5",
+    "license": "MIT",
+    "notices": "e34674e4ef4ed987f7a21a30.txt",
+    "files": [
+      "dist/JsBarcode.all.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "jsbarcode",
+    "version": "3.12.3",
+    "license": "MIT",
+    "notices": "e34674e4ef4ed987f7a21a30.txt",
+    "files": [
+      "dist/JsBarcode.all.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "jspdf",
+    "version": "2.5.1",
+    "license": "MIT",
+    "notices": "2d26bfab8a36d2250602c7a7.txt",
+    "files": [
+      "dist/jspdf.umd.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
     "package": "jspdf",
     "version": "3.0.4",
     "license": "MIT",
@@ -159,6 +199,26 @@
   },
   {
     "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "mammoth",
+    "version": "1.6.0",
+    "license": "BSD-2-Clause",
+    "notices": "6663bbd049205d38a496ccac.txt",
+    "files": [
+      "mammoth.browser.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "mammoth",
+    "version": "1.13.1",
+    "license": "BSD-2-Clause",
+    "notices": "6663bbd049205d38a496ccac.txt",
+    "files": [
+      "mammoth.browser.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
     "package": "markdown-it",
     "version": "14.3.3",
     "license": "MIT",
@@ -179,6 +239,27 @@
   },
   {
     "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "pdf-lib",
+    "version": "1.17.1",
+    "license": "MIT",
+    "notices": "f2c9fc00fdb66eb99ac156ba.txt",
+    "files": [
+      "dist/pdf-lib.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "pdfjs-dist",
+    "version": "3.11.174",
+    "license": "Apache-2.0",
+    "notices": "0d542e0c8804e39aa7f37eb0.txt",
+    "files": [
+      "build/pdf.min.js",
+      "build/pdf.worker.min.js"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
     "package": "prismjs",
     "version": "1.30.0",
     "license": "MIT",
@@ -186,6 +267,16 @@
     "files": [
       "prism.js",
       "themes/prism.css"
+    ]
+  },
+  {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "qrcodejs",
+    "version": "1.0.0",
+    "license": "MIT",
+    "notices": "036eb2ba30ccb140d99a9aca.txt",
+    "files": [
+      "qrcode.min.js"
     ]
   },
   {
@@ -240,6 +331,95 @@
     ]
   },
   {
+    "category": "טקסט, מסמכים ומולטימדיה",
+    "package": "xlsx",
+    "version": "0.18.5",
+    "license": "Apache-2.0",
+    "notices": "4d2a38ac35cda06a555c8407.txt",
+    "files": [
+      "dist/xlsx.full.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "@babel/standalone",
+    "version": "7.29.21",
+    "license": "MIT",
+    "notices": "117da2af0d4ce0fe1c8e19b5.txt",
+    "files": [
+      "babel.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "@fortawesome/fontawesome-free",
+    "version": "5.15.4",
+    "license": "(CC-BY-4.0 AND OFL-1.1 AND MIT)",
+    "notices": "e779748dfe75e84f974df3c7.txt",
+    "files": [
+      "css/all.min.css",
+      "webfonts/fa-solid-900.woff2",
+      "webfonts/fa-regular-400.woff2",
+      "webfonts/fa-brands-400.woff2"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "@fortawesome/fontawesome-free",
+    "version": "6.0.0",
+    "license": "(CC-BY-4.0 AND OFL-1.1 AND MIT)",
+    "notices": "de784a808496d49f5f80dd9d.txt",
+    "files": [
+      "css/all.min.css",
+      "webfonts/fa-solid-900.woff2",
+      "webfonts/fa-regular-400.woff2",
+      "webfonts/fa-brands-400.woff2",
+      "webfonts/fa-v4compatibility.woff2"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "@fortawesome/fontawesome-free",
+    "version": "6.4.0",
+    "license": "(CC-BY-4.0 AND OFL-1.1 AND MIT)",
+    "notices": "0aa8f86525273b2efa4f40f4.txt",
+    "files": [
+      "css/all.min.css",
+      "webfonts/fa-solid-900.woff2",
+      "webfonts/fa-regular-400.woff2",
+      "webfonts/fa-brands-400.woff2",
+      "webfonts/fa-v4compatibility.woff2"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "@fortawesome/fontawesome-free",
+    "version": "6.5.1",
+    "license": "(CC-BY-4.0 AND OFL-1.1 AND MIT)",
+    "notices": "0aa8f86525273b2efa4f40f4.txt",
+    "files": [
+      "css/all.min.css",
+      "webfonts/fa-solid-900.woff2",
+      "webfonts/fa-regular-400.woff2",
+      "webfonts/fa-brands-400.woff2",
+      "webfonts/fa-v4compatibility.woff2"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "@fortawesome/fontawesome-free",
+    "version": "6.7.2",
+    "license": "(CC-BY-4.0 AND OFL-1.1 AND MIT)",
+    "notices": "9b914eae88817d63b576eab5.txt",
+    "files": [
+      "css/all.min.css",
+      "webfonts/fa-solid-900.woff2",
+      "webfonts/fa-regular-400.woff2",
+      "webfonts/fa-brands-400.woff2",
+      "webfonts/fa-v4compatibility.woff2"
+    ]
+  },
+  {
     "category": "ממשק ועיצוב",
     "package": "@picocss/pico",
     "version": "2.1.1",
@@ -261,12 +441,42 @@
   },
   {
     "category": "ממשק ועיצוב",
+    "package": "@tailwindcss/browser",
+    "version": "4.3.5",
+    "license": "MIT",
+    "notices": "60e0b68c0f35c078eef3a5d2.txt",
+    "files": [
+      "dist/index.global.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
     "package": "a11y-dialog",
     "version": "8.1.5",
     "license": "MIT",
     "notices": "b134a52753bfed41f9e17c1a.txt",
     "files": [
       "dist/a11y-dialog.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "alpinejs",
+    "version": "3.13.3",
+    "license": "MIT",
+    "notices": "08b7502da6e7aa1d0bbdc97d.txt",
+    "files": [
+      "dist/cdn.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "alpinejs",
+    "version": "3.17.6",
+    "license": "MIT",
+    "notices": "08b7502da6e7aa1d0bbdc97d.txt",
+    "files": [
+      "dist/cdn.min.js"
     ]
   },
   {
@@ -292,12 +502,115 @@
   {
     "category": "ממשק ועיצוב",
     "package": "bootstrap",
+    "version": "4.6.2",
+    "license": "MIT",
+    "notices": "53d2513c8df48a817d70537c.txt",
+    "files": [
+      "dist/css/bootstrap.min.css",
+      "dist/js/bootstrap.min.js",
+      "dist/js/bootstrap.bundle.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "bootstrap",
+    "version": "5.1.3",
+    "license": "MIT",
+    "notices": "5b30317c9c35bb6f05101c50.txt",
+    "files": [
+      "dist/css/bootstrap.min.css",
+      "dist/css/bootstrap.rtl.min.css",
+      "dist/js/bootstrap.min.js",
+      "dist/js/bootstrap.bundle.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "bootstrap",
+    "version": "5.2.3",
+    "license": "MIT",
+    "notices": "53d2513c8df48a817d70537c.txt",
+    "files": [
+      "dist/css/bootstrap.min.css",
+      "dist/css/bootstrap.rtl.min.css",
+      "dist/js/bootstrap.min.js",
+      "dist/js/bootstrap.bundle.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "bootstrap",
+    "version": "5.3.0",
+    "license": "MIT",
+    "notices": "3d0b0c88216e4752b9afd3d2.txt",
+    "files": [
+      "dist/css/bootstrap.min.css",
+      "dist/css/bootstrap.rtl.min.css",
+      "dist/js/bootstrap.min.js",
+      "dist/js/bootstrap.bundle.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "bootstrap",
+    "version": "5.3.2",
+    "license": "MIT",
+    "notices": "3d0b0c88216e4752b9afd3d2.txt",
+    "files": [
+      "dist/css/bootstrap.min.css",
+      "dist/css/bootstrap.rtl.min.css",
+      "dist/js/bootstrap.min.js",
+      "dist/js/bootstrap.bundle.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "bootstrap",
+    "version": "5.3.3",
+    "license": "MIT",
+    "notices": "8c14611ae41ac6fd543c1334.txt",
+    "files": [
+      "dist/css/bootstrap.min.css",
+      "dist/css/bootstrap.rtl.min.css",
+      "dist/js/bootstrap.min.js",
+      "dist/js/bootstrap.bundle.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "bootstrap",
     "version": "5.3.9",
     "license": "MIT",
     "notices": "42c6f828f3a6cda1bb2a72e0.txt",
     "files": [
       "dist/js/bootstrap.bundle.min.js",
-      "dist/css/bootstrap.min.css"
+      "dist/css/bootstrap.min.css",
+      "dist/css/bootstrap.rtl.min.css",
+      "dist/js/bootstrap.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "bootstrap-icons",
+    "version": "1.11.3",
+    "license": "MIT",
+    "notices": "0fb3e11bd57e896c5a512afd.txt",
+    "files": [
+      "font/bootstrap-icons.min.css",
+      "font/bootstrap-icons.css",
+      "font/fonts/bootstrap-icons.woff2"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "bootstrap-icons",
+    "version": "1.13.2",
+    "license": "MIT",
+    "notices": "0fb3e11bd57e896c5a512afd.txt",
+    "files": [
+      "font/bootstrap-icons.min.css",
+      "font/bootstrap-icons.css",
+      "font/fonts/bootstrap-icons.woff2"
     ]
   },
   {
@@ -385,6 +698,84 @@
   },
   {
     "category": "ממשק ועיצוב",
+    "package": "jquery",
+    "version": "1.12.4",
+    "license": "MIT",
+    "notices": "f980a306a01e5881cc800411.txt",
+    "files": [
+      "dist/jquery.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "jquery",
+    "version": "2.2.4",
+    "license": "MIT",
+    "notices": "f980a306a01e5881cc800411.txt",
+    "files": [
+      "dist/jquery.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "jquery",
+    "version": "3.5.1",
+    "license": "MIT",
+    "notices": "1ff603118efdb313799567cb.txt",
+    "files": [
+      "dist/jquery.min.js",
+      "dist/jquery.slim.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "jquery",
+    "version": "3.6.0",
+    "license": "MIT",
+    "notices": "d4db9ebe6f29f5168eac45ad.txt",
+    "files": [
+      "dist/jquery.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "jquery",
+    "version": "3.6.4",
+    "license": "MIT",
+    "notices": "ca9fad8cfd8c84afbb192635.txt",
+    "files": [
+      "dist/jquery.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "jquery",
+    "version": "3.7.0",
+    "license": "MIT",
+    "notices": "ca9fad8cfd8c84afbb192635.txt",
+    "files": [
+      "dist/jquery.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "jquery-ui-dist",
+    "version": "1.13.2",
+    "license": "MIT",
+    "notices": "de33fb695880d0b07615d4b8.txt",
+    "files": [
+      "jquery-ui.min.js",
+      "jquery-ui.min.css",
+      "images/ui-icons_444444_256x240.png",
+      "images/ui-icons_555555_256x240.png",
+      "images/ui-icons_777620_256x240.png",
+      "images/ui-icons_777777_256x240.png",
+      "images/ui-icons_cc0000_256x240.png",
+      "images/ui-icons_ffffff_256x240.png"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
     "package": "knockout",
     "version": "3.5.3",
     "license": "MIT",
@@ -401,6 +792,16 @@
     "notices": "d41d7b62852616dfcda27b92.txt",
     "files": [
       "lazysizes.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "lucide",
+    "version": "1.96.0",
+    "license": "ISC",
+    "notices": "b495047bd93a9b0691351107.txt",
+    "files": [
+      "dist/umd/lucide.min.js"
     ]
   },
   {
@@ -508,11 +909,56 @@
   {
     "category": "ממשק ועיצוב",
     "package": "react",
+    "version": "17.0.2",
+    "license": "MIT",
+    "notices": "52412d7bc7ce4157ea628bba.txt",
+    "files": [
+      "umd/react.production.min.js",
+      "umd/react.development.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "react",
+    "version": "18.2.0",
+    "license": "MIT",
+    "notices": "52412d7bc7ce4157ea628bba.txt",
+    "files": [
+      "umd/react.production.min.js",
+      "umd/react.development.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "react",
     "version": "18.3.1",
     "license": "MIT",
     "notices": "8ea7eb4f65aa41c905001146.txt",
     "files": [
-      "umd/react.production.min.js"
+      "umd/react.production.min.js",
+      "umd/react.development.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "react-dom",
+    "version": "17.0.2",
+    "license": "MIT",
+    "notices": "52412d7bc7ce4157ea628bba.txt",
+    "files": [
+      "umd/react-dom.production.min.js",
+      "umd/react-dom.development.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "react-dom",
+    "version": "18.2.0",
+    "license": "MIT",
+    "notices": "52412d7bc7ce4157ea628bba.txt",
+    "files": [
+      "umd/react-dom.production.min.js",
+      "umd/react-dom.development.js"
     ]
   },
   {
@@ -522,7 +968,53 @@
     "license": "MIT",
     "notices": "8ea7eb4f65aa41c905001146.txt",
     "files": [
-      "umd/react-dom.production.min.js"
+      "umd/react-dom.production.min.js",
+      "umd/react-dom.development.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "select2",
+    "version": "4.0.13",
+    "license": "MIT",
+    "notices": "4ee0cbc51370afde358652a0.txt",
+    "files": [
+      "dist/js/select2.min.js",
+      "dist/css/select2.min.css",
+      "dist/js/i18n/he.js",
+      "dist/js/select2.full.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "select2",
+    "version": "4.1.0-rc.0",
+    "license": "MIT",
+    "notices": "4ee0cbc51370afde358652a0.txt",
+    "files": [
+      "dist/js/select2.min.js",
+      "dist/css/select2.min.css",
+      "dist/js/i18n/he.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "sortablejs",
+    "version": "1.15.0",
+    "license": "MIT",
+    "notices": "e94dfc31e800d169257569db.txt",
+    "files": [
+      "Sortable.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "sortablejs",
+    "version": "1.15.2",
+    "license": "MIT",
+    "notices": "e94dfc31e800d169257569db.txt",
+    "files": [
+      "Sortable.min.js"
     ]
   },
   {
@@ -564,6 +1056,16 @@
     "notices": "8e39aefa084c22f21cf78088.txt",
     "files": [
       "dist/index.umd.min.js"
+    ]
+  },
+  {
+    "category": "ממשק ועיצוב",
+    "package": "tailwindcss",
+    "version": "2.2.19",
+    "license": "MIT",
+    "notices": "9e3e31668eee20e6583fa578.txt",
+    "files": [
+      "dist/tailwind.min.css"
     ]
   },
   {
@@ -651,6 +1153,68 @@
   },
   {
     "category": "נתונים, זמן וחישוב",
+    "package": "datatables.net",
+    "version": "1.13.6",
+    "license": "MIT",
+    "notices": "62b5fdd54371b4f6bd07a60d.txt",
+    "files": [
+      "js/jquery.dataTables.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "datatables.net",
+    "version": "2.1.8",
+    "license": "MIT",
+    "notices": "62b5fdd54371b4f6bd07a60d.txt",
+    "files": [
+      "js/dataTables.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "datatables.net-bs5",
+    "version": "1.13.6",
+    "license": "MIT",
+    "notices": "62b5fdd54371b4f6bd07a60d.txt",
+    "files": [
+      "js/dataTables.bootstrap5.min.js",
+      "css/dataTables.bootstrap5.min.css"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "datatables.net-bs5",
+    "version": "2.1.8",
+    "license": "MIT",
+    "notices": "62b5fdd54371b4f6bd07a60d.txt",
+    "files": [
+      "js/dataTables.bootstrap5.min.js",
+      "css/dataTables.bootstrap5.min.css"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "datatables.net-dt",
+    "version": "1.13.6",
+    "license": "MIT",
+    "notices": "62b5fdd54371b4f6bd07a60d.txt",
+    "files": [
+      "css/jquery.dataTables.min.css"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "datatables.net-dt",
+    "version": "2.1.8",
+    "license": "MIT",
+    "notices": "62b5fdd54371b4f6bd07a60d.txt",
+    "files": [
+      "css/dataTables.dataTables.min.css"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
     "package": "dayjs",
     "version": "1.11.23",
     "license": "MIT",
@@ -681,6 +1245,26 @@
     "notices": "11b4eca4de99cc6836be5ddb.txt",
     "files": [
       "dist/dexie.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "dompurify",
+    "version": "3.0.6",
+    "license": "(MPL-2.0 OR Apache-2.0)",
+    "notices": "14bef111874f8bc9b4aa1d4f.txt",
+    "files": [
+      "dist/purify.min.js"
+    ]
+  },
+  {
+    "category": "נתונים, זמן וחישוב",
+    "package": "dompurify",
+    "version": "3.5.2",
+    "license": "(MPL-2.0 OR Apache-2.0)",
+    "notices": "a30c802d527a3411e0e5f9ff.txt",
+    "files": [
+      "dist/purify.min.js"
     ]
   },
   {
@@ -936,6 +1520,47 @@
   },
   {
     "category": "תרשימים, ציור ואנימציה",
+    "package": "chart.js",
+    "version": "2.9.4",
+    "license": "MIT",
+    "notices": "0c8ce74bec202ab79be16f44.txt",
+    "files": [
+      "dist/Chart.min.js",
+      "dist/Chart.bundle.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "chart.js",
+    "version": "3.9.1",
+    "license": "MIT",
+    "notices": "5a0877ad6d818529be4f3300.txt",
+    "files": [
+      "dist/chart.min.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "chart.js",
+    "version": "4.4.0",
+    "license": "MIT",
+    "notices": "5a0877ad6d818529be4f3300.txt",
+    "files": [
+      "dist/chart.umd.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
+    "package": "chart.js",
+    "version": "4.4.1",
+    "license": "MIT",
+    "notices": "5a0877ad6d818529be4f3300.txt",
+    "files": [
+      "dist/chart.umd.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
     "package": "cropperjs",
     "version": "1.7.0",
     "license": "MIT",
@@ -1107,6 +1732,16 @@
   },
   {
     "category": "תרשימים, ציור ואנימציה",
+    "package": "three",
+    "version": "0.128.0",
+    "license": "MIT",
+    "notices": "7dddf7c5b8fd10ee654db885.txt",
+    "files": [
+      "examples/js/controls/OrbitControls.js"
+    ]
+  },
+  {
+    "category": "תרשימים, ציור ואנימציה",
     "package": "topojson-client",
     "version": "3.1.0",
     "license": "ISC",
@@ -1134,6 +1769,96 @@
     "files": [
       "dist/uPlot.iife.min.js",
       "dist/uPlot.min.css"
+    ]
+  },
+  {
+    "category": "גופנים עבריים",
+    "package": "@fontsource-variable/assistant",
+    "version": "5.3.1",
+    "license": "OFL-1.1",
+    "notices": "ecb04f53902c0169b0c462c5.txt",
+    "files": [
+      "files/assistant-hebrew-wght-normal.woff2",
+      "files/assistant-latin-ext-wght-normal.woff2",
+      "files/assistant-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "category": "גופנים עבריים",
+    "package": "@fontsource-variable/frank-ruhl-libre",
+    "version": "5.3.1",
+    "license": "OFL-1.1",
+    "notices": "7eb9208b0f057da5220ebe78.txt",
+    "files": [
+      "files/frank-ruhl-libre-hebrew-wght-normal.woff2",
+      "files/frank-ruhl-libre-latin-ext-wght-normal.woff2",
+      "files/frank-ruhl-libre-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "category": "גופנים עבריים",
+    "package": "@fontsource-variable/heebo",
+    "version": "5.3.1",
+    "license": "OFL-1.1",
+    "notices": "50ac3e340fcd4822b2904413.txt",
+    "files": [
+      "files/heebo-hebrew-wght-normal.woff2",
+      "files/heebo-latin-ext-wght-normal.woff2",
+      "files/heebo-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "category": "גופנים עבריים",
+    "package": "@fontsource-variable/noto-sans-hebrew",
+    "version": "5.3.1",
+    "license": "OFL-1.1",
+    "notices": "7387750a626d005e86adc8b9.txt",
+    "files": [
+      "files/noto-sans-hebrew-hebrew-wght-normal.woff2",
+      "files/noto-sans-hebrew-latin-ext-wght-normal.woff2",
+      "files/noto-sans-hebrew-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "category": "גופנים עבריים",
+    "package": "@fontsource-variable/noto-serif-hebrew",
+    "version": "5.3.1",
+    "license": "OFL-1.1",
+    "notices": "38d5fbc95848cf88131f2611.txt",
+    "files": [
+      "files/noto-serif-hebrew-hebrew-wght-normal.woff2",
+      "files/noto-serif-hebrew-latin-ext-wght-normal.woff2",
+      "files/noto-serif-hebrew-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "category": "גופנים עבריים",
+    "package": "@fontsource-variable/rubik",
+    "version": "5.3.1",
+    "license": "OFL-1.1",
+    "notices": "46a250495a963b0b84f2736c.txt",
+    "files": [
+      "files/rubik-hebrew-wght-normal.woff2",
+      "files/rubik-latin-ext-wght-normal.woff2",
+      "files/rubik-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "category": "גופנים עבריים",
+    "package": "@fontsource/david-libre",
+    "version": "5.3.1",
+    "license": "OFL-1.1",
+    "notices": "02f7aed8decc080ce7178f59.txt",
+    "files": [
+      "files/david-libre-hebrew-400-normal.woff2",
+      "files/david-libre-latin-ext-400-normal.woff2",
+      "files/david-libre-latin-400-normal.woff2",
+      "files/david-libre-hebrew-500-normal.woff2",
+      "files/david-libre-latin-ext-500-normal.woff2",
+      "files/david-libre-latin-500-normal.woff2",
+      "files/david-libre-hebrew-700-normal.woff2",
+      "files/david-libre-latin-ext-700-normal.woff2",
+      "files/david-libre-latin-700-normal.woff2"
     ]
   }
 ]
