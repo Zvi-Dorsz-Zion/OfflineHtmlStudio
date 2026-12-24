@@ -8,7 +8,6 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("סטודיו HTML")]
 [assembly: AssemblyProduct("Offline HTML Studio")]
 [assembly: AssemblyCompany("Zvi-Dorsz-Zion")]
-[assembly: AssemblyVersion("1.4.0.0")]
 
 namespace HtmlStudio {
     static class Program {
@@ -21,8 +20,9 @@ namespace HtmlStudio {
             return path;
         }
         internal static string Restore(string path) {
-            return path.StartsWith("@/", StringComparison.Ordinal) ?
-                new Uri(new Uri(AppDomain.CurrentDomain.BaseDirectory),path.Substring(2)).LocalPath : path;
+            // The stored form stays as it is, because the origin of a page's data is derived from it.
+            return path.StartsWith("@/", StringComparison.Ordinal) ? Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
+                Uri.UnescapeDataString(path.Substring(2)).Replace('/','\\'))) : path;
         }
         internal static string EnginePath() {
             if (!Portable) return null;

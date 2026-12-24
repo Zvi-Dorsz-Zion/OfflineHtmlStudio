@@ -111,6 +111,14 @@ jobs:
           tar -xf windows/build/release/OfflineHtmlStudio-Windows-x64-Portable.zip -C $dir
           if ($LASTEXITCODE) { throw "Portable extraction failed" }
           ./windows/tests/run.ps1 -AppDir $dir
+      - name: Verify the light portable ZIP with the installed runtime
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'studio-light'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          tar -xf windows/build/release/OfflineHtmlStudio-Windows-x64-Portable-Light.zip -C $dir
+          if ($LASTEXITCODE) { throw "Light portable extraction failed" }
+          ./windows/tests/run.ps1 -AppDir $dir
       - name: Check the MSI installation and Explorer registration
         shell: pwsh
         run: |
@@ -143,7 +151,7 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $release.targetCommitish -ne $env:GITHUB_SHA) { throw 'Draft target differs from tested source' }
           if (!$release.isDraft) {throw 'Expected an existing draft'}
           $files = @(Get-ChildItem windows/build/release -File | ForEach-Object FullName)
-          if ($files.Count -ne 3) {throw 'Expected three packages'}
+          if ($files.Count -ne 4) {throw 'Expected four packages'}
           $assets = foreach ($f in $files) {
             $name = [IO.Path]::GetFileName($f)
             $path = "windows/build/$($env:STUDIO_EDITION)-$name"

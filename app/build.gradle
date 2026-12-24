@@ -1,4 +1,6 @@
 plugins { id 'com.android.application' version '8.11.1' }
+def release = new Properties()
+rootProject.file('version.properties').withInputStream { release.load(it) }
 android {
     namespace 'il.local.htmlstudio'
     compileSdk 36
@@ -6,7 +8,7 @@ android {
         applicationId 'il.local.htmlstudio'
         minSdk 26
         targetSdk 35
-        versionCode 6
-        versionName '1.5'
+        versionCode release.androidCode as int
+        versionName release.version
     }
 }

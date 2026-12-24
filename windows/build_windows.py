@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import sys
+import uuid
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 import msilib as m
 from msilib import schema, sequence
@@ -23,6 +24,11 @@ cfg = args.parse_args()
 BUILD = cfg.build_dir.resolve()
 APP = BUILD / "app"
 DIST = BUILD / "release"
+sys.path.insert(0,str(ROOT.parent))
+from edition_assets import expanded_assets, release
+VERSION = release()["version"] + ".0"
+# Windows Installer needs a new product code for every version, and a fixed one for each build of it.
+PRODUCT = "{" + str(uuid.uuid5(uuid.NAMESPACE_URL, "OfflineHtmlStudio/%s/%s" % ("Extended" if cfg.extended else "Regular", VERSION))).upper() + "}"
 os.chdir(ROOT)
 for folder in (APP, DIST, BUILD / "temp"):
     folder.mkdir(parents=True, exist_ok=True)
@@ -53,11 +59,11 @@ def compile_cs(output, sources, refs, resources=()):
                    ["@"+str(argfile)] + (["/define:EXTENDED"] if cfg.extended else []) + sources, check=True)
 assets = ROOT.parent / "app/src/main/assets"
 if cfg.extended:
-    sys.path.insert(0,str(ROOT.parent))
-    from edition_assets import expanded_assets
     assets_work = tempfile.TemporaryDirectory(dir=BUILD / "temp")
     assets = expanded_assets(Path(assets_work.name) / "assets")
-compile_cs(APP/"OfflineHtmlStudio.exe", ["Program.cs","LocalProject.cs","Studio.cs","ProjectPane.cs","OfflineLibraries.cs"],
+stamp = BUILD / "temp/Version.cs"
+stamp.write_text('[assembly: System.Reflection.AssemblyVersion("%s.0")]\n' % VERSION, encoding="utf-8")
+compile_cs(APP/"OfflineHtmlStudio.exe", [str(stamp),"Program.cs","LocalProject.cs","Studio.cs","ProjectPane.cs","OfflineLibraries.cs","LibraryCatalog.cs"],
            ["System.Windows.Forms","System.Drawing","System.IO.Compression","System.IO.Compression.FileSystem",
             "System.Web.Extensions",csc.parent/"WPF/WindowsBase"]+[sdk_lib/name for name in libs],
            sorted((assets/"offline").iterdir()))
@@ -73,8 +79,7 @@ compile_cs(BUILD/"Setup.exe",["Setup.cs"],["System.Windows.Forms","System.Drawin
 shutil.copy2(BUILD/"Setup.exe",APP/"InstallResult.exe")
 msi = DIST/"OfflineHtmlStudio-Windows-x64.msi"
 db = m.init_database(str(msi),schema,"Offline HTML Studio Extended" if cfg.extended else "Offline HTML Studio",
-                     "{4F28710B-1CF7-4F1A-AF75-5C98928DD5E9}" if cfg.extended else "{5C5346AE-F707-4E25-8C3B-B577C30308E3}",
-                     "1.4.0","Zvi-Dorsz-Zion")
+                     PRODUCT, VERSION,"Zvi-Dorsz-Zion")
 # Per-user, compressed package. The installer never changes the user's default browser.
 si = db.GetSummaryInformation(5)
 si.SetProperty(m.PID_WORDCOUNT,10)
@@ -87,7 +92,7 @@ m.add_data(db,"LaunchCondition",[("Installed OR VersionNT64","64-bit Windows is 
 upgrade_code="{B911F546-BC95-474B-8B5F-B17FB56B09EF}"
 legacy="{B48989DC-FC63-4F1C-9CC7-226DC0D8DD16}"
 m.add_data(db,"Property",[("UpgradeCode",upgrade_code),("SecureCustomProperties","OLDERSTUDIO;LEGACYSTUDIO")])
-m.add_data(db,"Upgrade",[(upgrade_code,None,"1.4.0",None,512,None,"OLDERSTUDIO")])
+m.add_data(db,"Upgrade",[(upgrade_code,None,VERSION,None,512,None,"OLDERSTUDIO")])
 m.add_data(db,"RegLocator",[("PriorVersion",1,r"Software\Microsoft\Windows\CurrentVersion\Uninstall" + "\\" + legacy,"DisplayVersion",18)])
 m.add_data(db,"AppSearch",[("LEGACYSTUDIO","PriorVersion")])
 m.add_data(db,"CustomAction",[("IncludeLegacy",51,"OLDERSTUDIO",legacy)])
@@ -109,7 +114,7 @@ demo = m.Directory(db,cab,folder,"demo","Demo","demo",0)
 menu = m.Directory(db,cab,base,"","ProgramMenuFolder",".",0)
 for dest, files in [(folder,APP.iterdir()),(demo,(APP/"demo").iterdir())]:
     for f in sorted(files):
-        if not f.is_file(): continue
+        if not f.is_file() or f.name=="StudioSmoke.exe": continue
         ident = m.make_id("C_"+f.name)
         dest.start_component(ident,feature,0,f.name)
         dest.add_file(f.name)
@@ -133,6 +138,15 @@ cab.commit(db)
 db.Commit()
 del db
 
+def portable(name, engine=None):
+    with ZipFile(DIST/name,"w",ZIP_DEFLATED,compresslevel=3) as z:
+        z.writestr("portable.ini","portable=1\n")
+        for f in APP.rglob("*"):
+            if f.is_file() and f.name!="StudioSmoke.exe": z.write(f,f.relative_to(APP))
+        for f in engine.rglob("*") if engine else ():
+            if f.is_file(): z.write(f,Path("Runtime")/f.relative_to(engine))
+# The light package uses the WebView2 runtime that is already installed on the computer.
+portable("OfflineHtmlStudio-Windows-x64-Portable-Light.zip")
 if cfg.package:
     runtime = BUILD/"package/MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
     engines = list((BUILD/"fixed").rglob("msedgewebview2.exe"))
@@ -145,11 +159,5 @@ if cfg.package:
     with ZipFile(DIST/"OfflineHtmlStudio-Windows-x64-OfflineSetup.zip","w",ZIP_STORED) as z:
         for f in [msi,runtime,BUILD/"Setup.exe"]:
             z.write(f,f.name)
-    with ZipFile(DIST/"OfflineHtmlStudio-Windows-x64-Portable.zip","w",ZIP_DEFLATED,compresslevel=3) as z:
-        z.writestr("portable.ini","portable=1\n")
-        for f in APP.rglob("*"):
-            if f.is_file(): z.write(f,f.relative_to(APP))
-        engine = engines[0].parent
-        for f in engine.rglob("*"):
-            if f.is_file(): z.write(f,Path("Runtime")/f.relative_to(engine))
+    portable("OfflineHtmlStudio-Windows-x64-Portable.zip",engines[0].parent)
 print("Built",msi)

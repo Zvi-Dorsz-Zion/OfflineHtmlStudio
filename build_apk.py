@@ -8,6 +8,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
+from edition_assets import expanded_assets, release
+
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "app/src/main"
 parser = argparse.ArgumentParser()
@@ -16,6 +18,7 @@ parser.add_argument("--keystore", type=Path, default=Path.home() / ".android/deb
 parser.add_argument("--output", type=Path, default=ROOT / "OfflineHtmlStudio.apk")
 parser.add_argument("--extended", action="store_true")
 args = parser.parse_args()
+version = release()
 bt = args.sdk / "build-tools/35.0.0"
 platform = args.sdk / "platforms/android-36/android.jar"
 jdk = Path(os.environ["JAVA_HOME"]) / "bin"
@@ -33,13 +36,12 @@ with tempfile.TemporaryDirectory(prefix="build-", dir=ROOT) as tmp:
     work = Path(tmp)
     assets = SRC / "assets"
     if args.extended:
-        from edition_assets import expanded_assets
         assets = expanded_assets(work / "assets")
     manifest = ET.parse(SRC / "AndroidManifest.xml")
     ns = "{http://schemas.android.com/apk/res/android}"
     manifest.getroot().set("package", "il.local.htmlstudio")
-    manifest.getroot().set(ns + "versionCode", "6")
-    manifest.getroot().set(ns + "versionName", "1.5")
+    manifest.getroot().set(ns + "versionCode", version["androidCode"])
+    manifest.getroot().set(ns + "versionName", version["version"])
     if args.extended:
         manifest.getroot().find("application").set(ns + "label", "סטודיו HTML מורחב")
     ET.register_namespace("android", ns[1:-1])

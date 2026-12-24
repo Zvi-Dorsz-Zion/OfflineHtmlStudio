@@ -7,6 +7,10 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parent
 
+def release():
+    lines = (ROOT / "version.properties").read_text(encoding="utf-8").splitlines()
+    return dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+
 def expanded_assets(destination):
     assets = Path(destination)
     shutil.copytree(ROOT / "app/src/main/assets", assets)
@@ -18,7 +22,7 @@ def expanded_assets(destination):
             if filename == "catalog.tsv":
                 continue
             data = archive.read(filename)
-            if not re.fullmatch(r"[0-9a-f]{24}\.(?:js|css|woff2?|ttf|txt)", filename) or not filename.startswith(hashlib.sha256(data).hexdigest()[:24]+"."):
+            if not re.fullmatch(r"[0-9a-f]{24}\.(?:js|css|json|png|woff2?|ttf|txt)", filename) or not filename.startswith(hashlib.sha256(data).hexdigest()[:24]+"."):
                 raise ValueError("Unexpected library file: "+filename)
             (folder / filename).write_bytes(data)
         for line in archive.read("catalog.tsv").decode().splitlines():
