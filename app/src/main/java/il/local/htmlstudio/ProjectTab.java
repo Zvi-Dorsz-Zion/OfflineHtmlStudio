@@ -467,12 +467,14 @@ public class ProjectTab extends Fragment {
         LinearLayout bar=new LinearLayout(host()); this.bar=bar;
         bar.setPadding(dp(8),dp(4),dp(8),dp(4)); bar.setGravity(Gravity.CENTER_VERTICAL);
         screen.addView(bar,new LinearLayout.LayoutParams(-1,dp(56)));
-        bar.addView(button("ספרייה",false,this::home));
+        Button libraryButton=button("ספרייה",false,this::home);
+        bar.addView(libraryButton);
         TextView title=label(prefs.getString("name."+id,"פרויקט"),17,INK,true);
         title.setSingleLine(); title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setPadding(dp(8),0,dp(8),0); bar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         Button menuButton=button("תפריט",false,() -> {});
         bar.addView(menuButton);
+        for(Button b:new Button[]{libraryButton,menuButton}) {b.setMinWidth(dp(64)); b.setMinimumWidth(dp(64)); b.setPadding(dp(10),0,dp(10),0);}
         try { libraries=new OfflineLibraries(host(),id); }
         catch(IOException e) {alert("פתיחת הספריות נכשלה",e.getMessage());}
         final OfflineLibraries assets=libraries;
