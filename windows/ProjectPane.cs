@@ -27,7 +27,10 @@ namespace HtmlStudio {
         readonly Button missingButton = new Button { Dock=DockStyle.Fill };
         readonly Button hideMissing = new Button { Dock=DockStyle.Left, Text="הסתר", Width=78 };
         readonly Button restoreMissing;
-        bool missingHidden;
+        bool missingHidden, chrome = true, paused, logOpen;
+        // Files the current page requested. Only a change to one of them refreshes the view.
+        readonly HashSet<string> loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string pagePath;
         FileSystemWatcher watcher;
         LocalProject project;
         CoreWebView2 core;
@@ -154,7 +157,8 @@ namespace HtmlStudio {
                 CoreWebView2WebResourceRequestSourceKinds.All);
             core.WebResourceRequested += (s,e) => {
                 Uri u;
-                if (Uri.TryCreate(e.Request.Uri,UriKind.Absolute,out u) &&
+                if (Uri.TryCreate(e.Request.Uri,UriKind.Absolute,out u) && Allowed(u)) Track(u);
+                if (u != null &&
                     (Allowed(u) || u.Scheme=="data" || u.Scheme=="blob" || u.Scheme=="about")) return;
                 if (project!=null && u!=null && (u.Scheme=="http" || u.Scheme=="https") &&
                     (e.Request.Method=="GET" || e.Request.Method=="HEAD") &&
@@ -177,11 +181,15 @@ namespace HtmlStudio {
                 Log("בקשה מחוץ לפרויקט · "+e.Request.Uri);
                 e.Response=core.Environment.CreateWebResourceResponse(null,403,"Offline","Content-Length: 0");
             };
-            core.NavigationStarting += (s,e) => { if (LocalNavigation(e.Uri)) ClearMissing(); if (!LocalNavigation(e.Uri)) { e.Cancel=true; Log("ניווט נחסם · "+e.Uri); } };
+            core.NavigationStarting += (s,e) => { if (LocalNavigation(e.Uri)) { ClearMissing(); PageChanged(e.Uri); } if (!LocalNavigation(e.Uri)) { e.Cancel=true; Log("ניווט נחסם · "+e.Uri); } };
             core.FrameNavigationStarting += (s,e) => { if (!LocalNavigation(e.Uri) && !e.Uri.StartsWith("data:",StringComparison.OrdinalIgnoreCase)) e.Cancel=true; };
             core.NewWindowRequested += (s,e) => { e.Handled=true; if (LocalNavigation(e.Uri)) core.Navigate(e.Uri); else Log("קישור חיצוני · "+e.Uri); };
             core.LaunchingExternalUriScheme += (s,e) => e.Cancel=true;
-            core.WebResourceResponseReceived += (s,e) => { if(e.Response.StatusCode>=400) Log(e.Response.StatusCode+" · "+e.Request.Uri); };
+            core.ContainsFullScreenElementChanged += (s,e) => owner.PageFull(this,core.ContainsFullScreenElement);
+            core.WebResourceResponseReceived += (s,e) => {
+                Uri u; if(Uri.TryCreate(e.Request.Uri,UriKind.Absolute,out u) && Allowed(u)) Track(u);
+                if(e.Response.StatusCode>=400) Log(e.Response.StatusCode+" · "+e.Request.Uri);
+            };
             core.NavigationCompleted += (s,e) => {
                 if(project!=null) status.Text=e.IsSuccess?project.Input:"טעינת הדף נכשלה · "+e.WebErrorStatus;
             };
@@ -234,7 +242,7 @@ namespace HtmlStudio {
                 if (IsDisposed) { next.Dispose(); return; }
                 StopWatch();
                 if(project!=null) { core.ClearVirtualHostNameToFolderMapping(project.Host); project.Dispose(); }
-                project=next;
+                project=next; loaded.Clear(); pagePath=null;
                 missingHidden=File.Exists(MissingPreferencePath());
                 ClearMissing();
                 core.SetVirtualHostNameToFolderMapping(next.Host,next.Root,CoreWebView2HostResourceAccessKind.DenyCors);
@@ -247,13 +255,53 @@ namespace HtmlStudio {
         }
         void Watch(LocalProject p) {
             watcher=new FileSystemWatcher(p.Root) {IncludeSubdirectories=true,NotifyFilter=NotifyFilters.LastWrite|NotifyFilters.FileName|NotifyFilters.DirectoryName};
+            watcher.InternalBufferSize=65536;
             watcher.SynchronizingObject=this;
-            FileSystemEventHandler changed=(s,e) => {
-                if(project!=p || IsDisposed || e.FullPath.StartsWith(data+"\\",StringComparison.OrdinalIgnoreCase)) return;
+            Action<string,bool> changed=(path,tree) => {
+                if(project!=p || IsDisposed || !(loaded.Contains(path) || (tree && loaded.Any(f=>f.StartsWith(path+"\\",StringComparison.OrdinalIgnoreCase))))) return;
                 refresh.Stop(); refresh.Start();
             };
-            watcher.Changed+=changed; watcher.Created+=changed; watcher.Deleted+=changed; watcher.Renamed+=(s,e)=>changed(s,e);
+            // A folder is reported as changed whenever anything is written into it, so only
+            // renaming or deleting a folder counts for the files below it.
+            watcher.Changed+=(s,e)=>changed(e.FullPath,false); watcher.Created+=(s,e)=>changed(e.FullPath,true);
+            watcher.Deleted+=(s,e)=>changed(e.FullPath,true);
+            watcher.Renamed+=(s,e)=>{ changed(e.OldFullPath,true); changed(e.FullPath,true); };
             watcher.EnableRaisingEvents=true;
+        }
+        void Track(Uri uri) {
+            try { loaded.Add(Path.GetFullPath(Path.Combine(project.Root,Uri.UnescapeDataString(uri.AbsolutePath).TrimStart('/').Replace('/','\\')))); }
+            catch(ArgumentException) {} catch(NotSupportedException) {} catch(PathTooLongException) {}
+        }
+        void PageChanged(string url) {
+            Uri uri; string path=Uri.TryCreate(url,UriKind.Absolute,out uri)?uri.AbsolutePath:null;
+            if(path!=pagePath) { loaded.Clear(); pagePath=path; }
+        }
+        // A closed tab stays available for reopening, but should not keep playing or working.
+        internal async void Pause() {
+            paused=true;
+            if(core==null) return;
+            try {
+                core.IsMuted=true;
+                await core.ExecuteScriptAsync("document.querySelectorAll('audio,video').forEach(m=>m.pause())");
+                if(!paused || IsDisposed) return;
+                view.Visible=false;
+                await core.TrySuspendAsync();
+                if(!paused && !IsDisposed) core.Resume();
+            } catch(Exception e) { if(!IsDisposed) Log(e.Message); }
+        }
+        internal void Wake() {
+            paused=false;
+            if(core==null) return;
+            try {
+                if(core.IsSuspended) core.Resume();
+                core.IsMuted=false; view.Visible=project!=null;
+            } catch(Exception e) { Log(e.Message); }
+        }
+        internal void ShowChrome(bool visible) {
+            if(chrome==visible) return;
+            if(!visible) logOpen=journal.Visible;
+            journal.Visible=visible && logOpen;
+            chrome=visible; bar.Visible=visible; status.Visible=visible; UpdateMissingBanner();
         }
         void StopWatch() { refresh.Stop(); if(watcher!=null) {watcher.Dispose();watcher=null;} }
         void Reload() {
@@ -295,7 +343,7 @@ namespace HtmlStudio {
             } catch(Exception err) { ShowError(err.Message); }
         }
         void UpdateMissingBanner() {
-            missingBanner.Visible=missing.Count>0 && !missingHidden;
+            missingBanner.Visible=chrome && missing.Count>0 && !missingHidden;
             restoreMissing.Visible=missing.Count>0 && missingHidden;
         }
         void ClearMissing() { missing.Clear(); UpdateMissingBanner(); }

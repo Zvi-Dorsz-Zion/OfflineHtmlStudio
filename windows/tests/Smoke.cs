@@ -41,6 +41,14 @@ static class Smoke {
             app.GetType("HtmlStudio.LocalProject").GetMethod("Open").Invoke(null,new object[]{bad,root});
             return 1;
         } catch(TargetInvocationException e) {if(!(e.InnerException is IOException) && !(e.InnerException is InvalidDataException)) return 1;}
+        string hebrew=Path.Combine(root,"hebrew.zip");
+        using(var z=ZipFile.Open(hebrew,ZipArchiveMode.Create,System.Text.Encoding.GetEncoding(862)))
+            foreach(string name in new[]{"דף ראשי.html","תמונות/ציור.css"}) z.CreateEntry(name).Open().Close();
+        var opened=app.GetType("HtmlStudio.LocalProject").GetMethod("Open").Invoke(null,new object[]{hebrew,root});
+        string extracted=(string)opened.GetType().GetField("Root").GetValue(opened);
+        if(!File.Exists(Path.Combine(extracted,"דף ראשי.html")) || !File.Exists(Path.Combine(extracted,"תמונות","ציור.css"))) return 1;
+        ((IDisposable)opened).Dispose();
+        File.AppendAllText(result,"Hebrew names from an Explorer ZIP"+Environment.NewLine);
         Application.EnableVisualStyles();
         studio=app.GetType("HtmlStudio.Studio");
         form=(Form)Activator.CreateInstance(studio,flags,null,new object[]{Path.Combine(root,"profile"),site},null);
@@ -63,6 +71,19 @@ static class Smoke {
                 File.WriteAllText(Path.Combine(site,"value.json"),"{\"name\":\"reloaded\"}");
                 await Until(async ()=>await core.ExecuteScriptAsync("document.title")=="\"reloaded\"","live reload after save");
                 await core.ExecuteScriptAsync("document.body.appendChild(document.createElement('textarea')).value='unsaved'");
+                Directory.CreateDirectory(Path.Combine(site,"downloads"));
+                File.WriteAllText(Path.Combine(site,"downloads","unrelated.pdf"),"x");
+                File.WriteAllText(Path.Combine(site,"unrelated.txt"),"x");
+                await Task.Delay(1500);
+                if(await core.ExecuteScriptAsync("document.querySelector('textarea').value")!="\"unsaved\"") throw new Exception("unrelated file reloaded the page");
+                File.AppendAllText(result,"unrelated files keep the page"+Environment.NewLine);
+                Call("ToggleFull");await Task.Delay(300);
+                var page=(Control)Field("view");
+                if(page.PointToScreen(System.Drawing.Point.Empty)!=form.PointToScreen(System.Drawing.Point.Empty) || page.Size!=form.ClientSize)
+                    throw new Exception("full screen: page "+page.Size+" window "+form.ClientSize);
+                Call("ToggleFull");await Task.Delay(300);
+                if(!((Control)Field("bar")).Visible || page.Height>=form.ClientSize.Height) throw new Exception("leaving full screen");
+                File.AppendAllText(result,"full screen covers the window"+Environment.NewLine);
                 var original=core;
                 await (Task)Call("OpenFiles",(object)new string[]{zip,site});
                 var tabs=(TabControl)studio.GetField("tabs",flags).GetValue(form);
@@ -72,8 +93,9 @@ static class Smoke {
                 if(await core.ExecuteScriptAsync("localStorage.getItem('smoke')")!="null") throw new Exception("origin isolation");
                 tabs.SelectedIndex=0;
                 Call("CloseTab",tabs.SelectedTab);
+                await Until(()=>Task.FromResult(original.IsSuspended && original.IsMuted),"closed tab suspended");
                 Call("Shortcut",Keys.Control|Keys.Shift|Keys.T);
-                if(Field("core")!=original || tabs.TabCount!=3) throw new Exception("reopen tab");
+                if(Field("core")!=original || tabs.TabCount!=3 || original.IsSuspended || original.IsMuted) throw new Exception("reopen tab");
                 await Until(async ()=>await original.ExecuteScriptAsync("document.querySelector('textarea').value")=="\"unsaved\"","live form preserved on switch and reopen");
                 string libraryUrl="https://outside.invalid/custom/7/library.js";
                 string script="var tag=document.createElement('script');tag.src='"+libraryUrl+"';document.head.appendChild(tag);";

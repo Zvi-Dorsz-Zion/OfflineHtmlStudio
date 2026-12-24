@@ -8,6 +8,31 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 namespace HtmlStudio {
+    // Called only for entries without the ZIP UTF-8 flag. Explorer writes those in the Hebrew
+    // DOS code page, while some other tools write unflagged UTF-8 or Windows-1255.
+    internal sealed class ZipNames : Encoding {
+        static string Decode(byte[] bytes, int index, int count) {
+            try { return new UTF8Encoding(false, true).GetString(bytes, index, count); }
+            catch (DecoderFallbackException) { }
+            var name = bytes.Skip(index).Take(count);
+            int dos = name.Count(b => b >= 0x80 && b <= 0x9A), windows = name.Count(b => b >= 0xE0 && b <= 0xFA);
+            return Encoding.GetEncoding(windows > dos ? 1255 : 862).GetString(bytes, index, count);
+        }
+        public override string GetString(byte[] bytes) { return Decode(bytes, 0, bytes.Length); }
+        public override string GetString(byte[] bytes, int index, int count) { return Decode(bytes, index, count); }
+        public override int GetCharCount(byte[] bytes, int index, int count) { return Decode(bytes, index, count).Length; }
+        public override int GetChars(byte[] bytes, int index, int count, char[] chars, int charIndex) {
+            string text = Decode(bytes, index, count);
+            text.CopyTo(0, chars, charIndex, text.Length);
+            return text.Length;
+        }
+        public override int GetMaxCharCount(int count) { return count; }
+        public override int GetByteCount(char[] chars, int index, int count) { return UTF8.GetByteCount(chars, index, count); }
+        public override int GetBytes(char[] chars, int index, int count, byte[] bytes, int byteIndex) {
+            return UTF8.GetBytes(chars, index, count, bytes, byteIndex);
+        }
+        public override int GetMaxByteCount(int count) { return UTF8.GetMaxByteCount(count); }
+    }
     internal sealed class LocalProject : IDisposable {
         public string Input, Root, Page, Host;
         private string extracted;
@@ -69,7 +94,7 @@ namespace HtmlStudio {
         }
         private static void Extract(string input, string root) {
             const long limit = 512L * 1024 * 1024;
-            using (var zip = ZipFile.OpenRead(input)) {
+            using (var zip = ZipFile.Open(input, ZipArchiveMode.Read, new ZipNames())) {
                 if (zip.Entries.Count > 16000) throw new IOException("הארכיון מכיל יותר מדי פריטים.");
                 long total = 0;
                 byte[] buffer = new byte[65536];

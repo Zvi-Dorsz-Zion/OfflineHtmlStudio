@@ -27,6 +27,8 @@ namespace HtmlStudio {
         internal static string EnginePath() {
             if (!Portable) return null;
             string engine = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Runtime");
+            // The light portable package relies on the WebView2 runtime installed on the computer.
+            if (!Directory.Exists(engine)) return null;
             // Unpackaged fixed runtimes on Windows 10 require these AppContainer read permissions.
             int build;
             var value = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","CurrentBuildNumber","");

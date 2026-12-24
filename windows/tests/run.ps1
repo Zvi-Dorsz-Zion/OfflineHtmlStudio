@@ -5,7 +5,7 @@ $case=Join-Path (Split-Path $PSScriptRoot) ('build\test-'+[Guid]::NewGuid().ToSt
 [IO.Directory]::CreateDirectory($case) | Out-Null
 $probe=Join-Path $bin 'StudioSmoke.exe'
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-& $compiler /nologo /target:winexe /platform:x64 "/out:$probe" '/r:System.Windows.Forms.dll' '/r:System.IO.Compression.dll' '/r:System.IO.Compression.FileSystem.dll' "/r:$bin\Microsoft.Web.WebView2.Core.dll" "$PSScriptRoot\Smoke.cs"
+& $compiler /nologo /target:winexe /platform:x64 "/out:$probe" '/r:System.Windows.Forms.dll' '/r:System.Drawing.dll' '/r:System.IO.Compression.dll' '/r:System.IO.Compression.FileSystem.dll' "/r:$bin\Microsoft.Web.WebView2.Core.dll" "$PSScriptRoot\Smoke.cs"
 if($LASTEXITCODE){throw 'Test compilation failed'}
 $resultFile=Join-Path $case 'result.txt'
 $p=Start-Process -FilePath $probe -ArgumentList ('"'+$resultFile+'"') -WindowStyle Hidden -PassThru
