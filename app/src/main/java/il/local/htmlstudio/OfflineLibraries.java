@@ -42,7 +42,7 @@ final class OfflineLibraries {
             expression="^/(?:npm/)?((?:@[^/]+/)?[^/@]+)@([^/]+)/";
         else return url;
         java.util.regex.Matcher match=java.util.regex.Pattern.compile(expression).matcher(path);
-        return match.find()?match.group(1)+" "+match.group(2)+"\\n"+url:url;
+        return match.find()?match.group(1)+" "+match.group(2)+"\n"+url:url;
     }
     static String kind(WebResourceRequest req) {
         String path=req.getUrl().getPath();

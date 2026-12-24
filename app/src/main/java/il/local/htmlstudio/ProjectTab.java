@@ -17,7 +17,7 @@ import java.io.*;
 import java.util.*;
 
 public class ProjectTab extends Fragment {
-    private static final int SINGLE = 1, ZIP = 2, TREE = 3, ATTACH = 4;
+    private static final int SINGLE = 1, ZIP = 2, TREE = 3, ATTACH = 4, UPDATE = 5;
     private static final int INK = 0xff173835, GREEN = 0xff14655b, PAPER = 0xfff6f5ef, WHITE = Color.WHITE;
     private LinearLayout shell, screen;
     private WebView web;
@@ -28,7 +28,12 @@ public class ProjectTab extends Fragment {
     private android.content.SharedPreferences prefs;
     private File library;
     private String project;
-    private boolean busy;
+    private boolean busy, closed, full;
+    private View bar;
+    private String resume, updating;
+    private final Set<String> missingFiles=new LinkedHashSet<>();
+    private Button filesButton;
+    private LinearLayout filesBanner;
     private static final int PICK_LIBRARY=9;
     private final Set<String> missing=new LinkedHashSet<>();
     private Button missingButton;
@@ -67,7 +72,7 @@ public class ProjectTab extends Fragment {
             .setNegativeButton("ביטול",null).setPositiveButton("הסר",(d,w)->{
                 String folder=prefs.getString("copy."+id,id);
                 SharedPreferences.Editor e=prefs.edit();
-                for(String prefix:new String[]{"name.","page.","time.","source.","copy.","hash.","hideLibraries."}) e.remove(prefix+id);
+                for(String prefix:new String[]{"name.","page.","time.","source.","copy.","hash.","hideLibraries.","hideFiles."}) e.remove(prefix+id);
                 e.apply();
                 host().libraryChanged(id);
                 ProjectFiles.discardIncomplete(OfflineLibraries.directory(host(),id));
@@ -128,6 +133,9 @@ public class ProjectTab extends Fragment {
         library=new File(host().getFilesDir(),"projects");library.mkdirs();
         shell=new LinearLayout(host()); shell.setOrientation(LinearLayout.VERTICAL);
         shell.setBackgroundColor(PAPER);
+        if(state!=null) {
+            closed=state.getBoolean("closed"); updating=state.getString("updating"); resume=state.getString("url");
+        }
         if (state != null && state.getString("project") != null && prefs.contains("name." + state.getString("project")))
             open(state.getString("project"));
         else home();
@@ -149,7 +157,21 @@ public class ProjectTab extends Fragment {
     @Override public void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putString("project", project);
+        state.putString("updating", updating); state.putBoolean("closed", closed);
+        if (web != null) state.putString("url", web.getUrl());
     }
+    @Override public void onPause() { super.onPause(); if(web!=null) web.onPause(); }
+    @Override public void onResume() { super.onResume(); if(web!=null && !closed) web.onResume(); }
+    // A closed tab stays available for reopening, but should not keep playing.
+    void setClosed(boolean value) {
+        closed=value;
+        if(web==null) return;
+        if(closed) {
+            web.evaluateJavascript("document.querySelectorAll('audio,video').forEach(m=>m.pause())",null);
+            web.onPause();
+        } else web.onResume();
+    }
+    boolean available() { return project==null && !busy; }
 
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     private GradientDrawable shape(int color, int radius) {
@@ -176,6 +198,7 @@ public class ProjectTab extends Fragment {
         p.topMargin = dp(top); box.addView(view, p);
     }
     private void clearViewer() {
+        leaveFull(); bar=null; missingFiles.clear(); filesButton=null; filesBanner=null;
         pendingLibrary=null; libraries=null; missing.clear(); missingButton=null; missingBanner=null;
         requests.clear();
         if(asking!=null) cancelRequest(asking.key);
@@ -212,13 +235,25 @@ public class ProjectTab extends Fragment {
             LinearLayout row=new LinearLayout(host());
             String title=prefs.getString("name."+id,"פרויקט");
             row.addView(button(title,false,()->open(id)),new LinearLayout.LayoutParams(0,-1,1));
-            Button remove=button("הסר",false,()->removeProject(id)); remove.setContentDescription("הסר "+title);
-            row.addView(remove); add(box,row,50,8);
+            Button more=button("⋮",false,()->{}); more.setContentDescription("אפשרויות "+title);
+            more.setMinWidth(0); more.setMinimumWidth(0);
+            more.setOnClickListener(v->{
+                PopupMenu menu=new PopupMenu(host(),v);
+                menu.getMenu().add("עדכון מקובץ חדש").setOnMenuItemClickListener(i->{chooseUpdate(id);return true;});
+                menu.getMenu().add("הסר").setOnMenuItemClickListener(i->{removeProject(id);return true;});
+                menu.show();
+            });
+            row.addView(more,new LinearLayout.LayoutParams(dp(48),-1)); add(box,row,50,8);
         }
         if (!prefs.contains("name.demo"))
             add(box,button("פתיחת המחברת לדוגמה",false,() -> importProject(0,null)),50,8);
     }
 
+    private void chooseUpdate(String id) {
+        new AlertDialog.Builder(host()).setTitle("עדכון "+prefs.getString("name."+id,"הפרויקט")+" · הנתונים שנשמרו בדף יישארו")
+            .setItems(new String[]{"קובץ HTML או ZIP","תיקיית פרויקט"},(d,i)->{updating=id;pick(i==0?UPDATE:TREE);})
+            .setNegativeButton("ביטול",null).show();
+    }
     private void pick(int mode) {
         if (busy) return;
         Intent i = new Intent(mode == TREE ? Intent.ACTION_OPEN_DOCUMENT_TREE : Intent.ACTION_OPEN_DOCUMENT);
@@ -249,8 +284,13 @@ public class ProjectTab extends Fragment {
                 }
                 fileCallback.onReceiveValue(values); fileCallback=null;
             }
-        } else if (result == Activity.RESULT_OK && data != null && data.getData()!=null && req>=SINGLE && req<=TREE)
-            importProject(req,data.getData());
+        } else if (req>=SINGLE && req<=UPDATE) {
+            String target=updating; updating=null;
+            if (result != Activity.RESULT_OK || data == null || data.getData()==null) return;
+            int mode=req;
+            if (mode==UPDATE) mode=display(data.getData(),"").toLowerCase(Locale.ROOT).endsWith(".zip")?ZIP:SINGLE;
+            importProject(mode,data.getData(),target);
+        }
     }
     private String display(Uri uri, String fallback) {
         try (Cursor c=host().getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)) {
@@ -258,7 +298,9 @@ public class ProjectTab extends Fragment {
         } catch (RuntimeException ignored) { }
         return fallback;
     }
-    private void importProject(int mode, Uri uri) {
+    private void importProject(int mode, Uri uri) { importProject(mode,uri,null); }
+    // A target keeps its identity, and with it the data its pages stored, while its files are replaced.
+    private void importProject(int mode, Uri uri, String target) {
         if (busy) return;
         Activity activity=host();
         String source=sourceKey(mode,uri);
@@ -303,19 +345,23 @@ public class ProjectTab extends Fragment {
                         if(entry.getKey().startsWith("source.") && source.equals(entry.getValue())) {
                             existing=entry.getKey().substring(7);break;
                         }
-                    String id=existing;
+                    boolean update=target!=null && prefs.contains("name."+target);
+                    if(update && !existing.equals(target)) {
+                        prefs.edit().remove("source."+existing).apply(); existing=target;
+                    }
+                    String id=existing, name=update && mode==TREE?prefs.getString("name."+id,title):title;
                     String old=prefs.contains("name."+id)?prefs.getString("copy."+id,id):null;
                     boolean unchanged=old!=null && hash.equals(prefs.getString("hash."+id,null))
                         && new File(library,old).isDirectory();
                     String selectedCopy=unchanged?old:copy;
                     String page=prefs.getString("page."+id,pages.get(0));
-                    prefs.edit().putString("name."+id,title).putString("source."+id,source)
+                    prefs.edit().putString("name."+id,name).putString("source."+id,source)
                         .putString("hash."+id,hash).putString("copy."+id,selectedCopy).putString("page."+id,pages.contains(page)?page:pages.get(0))
                         .putLong("time."+id,System.currentTimeMillis()).apply();
                     busy=false; wait.dismiss(); open(id);
                     releaseSnapshot(library,unchanged?copy:old,true);
                     host().libraryChanged(null);
-                    if (pages.size()>1 && !pages.get(0).matches("(?i)index\\.html?")) choosePage(id,pages);
+                    if (!(update && pages.contains(page)) && pages.size()>1 && !pages.get(0).matches("(?i)index\\.html?")) choosePage(id,pages);
                 });
             } catch (Exception e) {
                 if (created) ProjectFiles.discardIncomplete(folder);
@@ -338,7 +384,36 @@ public class ProjectTab extends Fragment {
     }
     private void updateMissingBanner() {
         boolean hidden=prefs.getBoolean("hideLibraries."+project,false);
-        missingBanner.setVisibility(!missing.isEmpty() && !hidden ? View.VISIBLE : View.GONE);
+        missingBanner.setVisibility(!missing.isEmpty() && !hidden && !full ? View.VISIBLE : View.GONE);
+        filesBanner.setVisibility(!missingFiles.isEmpty() && !full && !prefs.getBoolean("hideFiles."+project,false) ? View.VISIBLE : View.GONE);
+    }
+    private LinearLayout banner(Button action,Runnable hide) {
+        LinearLayout row=new LinearLayout(host());
+        row.addView(action,new LinearLayout.LayoutParams(0,-2,1));
+        row.addView(button("הסתר",false,hide));
+        row.setVisibility(View.GONE); screen.addView(row);
+        return row;
+    }
+    private void setFilesHidden(boolean hidden) {
+        prefs.edit().putBoolean("hideFiles."+project,hidden).apply();
+        updateMissingBanner();
+    }
+    private void importMissingFiles() {
+        String id=project;
+        ArrayList<String> names=new ArrayList<>(missingFiles);
+        String list=String.join("\n",names.subList(0,Math.min(names.size(),8)))+(names.size()>8?"\n…":"");
+        new AlertDialog.Builder(host()).setTitle("קבצים שחסרים לדף")
+            .setMessage("הדף יובא לבדו, והוא משתמש גם בקבצים אלה:\n\n"+list+"\n\nבחרו את התיקייה שבה הדף והקבצים נמצאים.")
+            .setPositiveButton("בחירת תיקייה",(d,w)->{updating=id;pick(TREE);}).setNegativeButton("ביטול",null).show();
+    }
+    private void enterFull() {
+        full=true; bar.setVisibility(View.GONE); updateMissingBanner(); host().setFull(true);
+        Toast.makeText(host(),"ליציאה ממסך מלא: לחצן חזרה",Toast.LENGTH_SHORT).show();
+    }
+    void leaveFull() {
+        if(fullView!=null) hideFull();
+        if(!full) return;
+        full=false; bar.setVisibility(View.VISIBLE); updateMissingBanner(); host().setFull(false);
     }
     private void setMissingHidden(boolean hidden) {
         prefs.edit().putBoolean("hideLibraries."+project,hidden).apply();
@@ -373,7 +448,7 @@ public class ProjectTab extends Fragment {
         String host=id+".htmlstudio.invalid";
         screen=new LinearLayout(host()); screen.setOrientation(LinearLayout.VERTICAL);
         shell.addView(screen,new LinearLayout.LayoutParams(-1,-1));
-        LinearLayout bar=new LinearLayout(host());
+        LinearLayout bar=new LinearLayout(host()); this.bar=bar;
         bar.setPadding(dp(8),dp(4),dp(8),dp(4)); bar.setGravity(Gravity.CENTER_VERTICAL);
         screen.addView(bar,new LinearLayout.LayoutParams(-1,dp(56)));
         bar.addView(button("ספרייה",false,this::home));
@@ -386,10 +461,12 @@ public class ProjectTab extends Fragment {
         catch(IOException e) {alert("פתיחת הספריות נכשלה",e.getMessage());}
         final OfflineLibraries assets=libraries;
         missingButton=button("ספריות חסרות",false,this::chooseLibrary);
-        missingBanner=new LinearLayout(host());
-        missingBanner.addView(missingButton,new LinearLayout.LayoutParams(0,-2,1));
-        missingBanner.addView(button("הסתר",false,()->setMissingHidden(true)));
-        missingBanner.setVisibility(View.GONE); screen.addView(missingBanner);
+        missingBanner=banner(missingButton,()->setMissingHidden(true));
+        filesButton=button("קבצים חסרים",false,this::importMissingFiles);
+        filesBanner=banner(filesButton,()->setFilesHidden(true));
+        // Only a page that was imported alone can be completed by importing its folder.
+        String[] content=root.list();
+        final boolean alone=content!=null && content.length==1;
         web=new WebView(host());
         screen.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         WebSettings settings=web.getSettings();
@@ -403,7 +480,7 @@ public class ProjectTab extends Fragment {
         web.setWebViewClient(new WebViewClient(){
             @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon) {
                 if(v==web) {
-                    missing.clear(); missingBanner.setVisibility(View.GONE);
+                    missing.clear(); missingFiles.clear(); updateMissingBanner();
                     if(downloads!=null) downloads.reset();
                 }
             }
@@ -435,6 +512,12 @@ public class ProjectTab extends Fragment {
                 try {
                     WebResourceResponse response=ProjectFiles.serve(root,u.getPath(),r.getRequestHeaders().get("Range"),"HEAD".equals(r.getMethod()));
                     if (response.getStatusCode()>=400) record(response.getStatusCode()+" · "+u.getPath());
+                    if (response.getStatusCode()==404 && alone && !r.isForMainFrame() && !"/favicon.ico".equals(u.getPath())) view.post(()->{
+                        if(web==view && missingFiles.size()<200 && missingFiles.add(u.getPath().substring(1))) {
+                            filesButton.setText("קבצים חסרים ("+missingFiles.size()+") · ייבוא התיקייה");
+                            updateMissingBanner();
+                        }
+                    });
                     return response;
                 } catch (Exception e) { record("שגיאת קריאה: "+u.getPath()); return ProjectFiles.error(404,"Not Found"); }
             }
@@ -488,38 +571,46 @@ public class ProjectTab extends Fragment {
             }
             @Override public void onShowCustomView(View v,CustomViewCallback cb) {
                 if (fullView!=null) { cb.onCustomViewHidden(); return; }
-                fullView=v; fullCallback=cb; screen.setVisibility(View.GONE); shell.addView(v,new LinearLayout.LayoutParams(-1,-1));
+                fullView=v; fullCallback=cb; screen.setVisibility(View.GONE); shell.addView(v,new LinearLayout.LayoutParams(-1,-1)); host().setFull(true);
             }
             @Override public void onHideCustomView() { hideFull(); }
         });
         menuButton.setOnClickListener(v -> {
             PopupMenu menu=new PopupMenu(host(),v);
-            for (String name:new String[]{"בחירת דף","רענון","מסך מלא","יומן אבחון"}) menu.getMenu().add(name);
+            for (String name:new String[]{"בחירת דף","רענון","מסך מלא","עדכון מקובץ חדש","יומן אבחון"}) menu.getMenu().add(name);
             if(!missing.isEmpty() && prefs.getBoolean("hideLibraries."+id,false))
                 menu.getMenu().add("הצג הודעת ספריות");
+            if(!missingFiles.isEmpty() && prefs.getBoolean("hideFiles."+id,false))
+                menu.getMenu().add("הצג הודעת קבצים חסרים");
             menu.setOnMenuItemClickListener(item -> {
                 switch (item.getTitle().toString()) {
                     case "בחירת דף": choosePage(id,ProjectFiles.pages(root)); break;
                     case "רענון": web.reload(); break;
                     case "הצג הודעת ספריות": setMissingHidden(false); break;
-                    case "מסך מלא": bar.setVisibility(View.GONE); break;
+                    case "הצג הודעת קבצים חסרים": setFilesHidden(false); break;
+                    case "עדכון מקובץ חדש": chooseUpdate(id); break;
+                    case "מסך מלא": enterFull(); break;
                     default: synchronized(messages) { alert("יומן אבחון",messages.isEmpty()?"טרם נרשמו הודעות":String.join("\n\n",messages)); }
                 }
                 return true;
             }); menu.show();
         });
         String page=prefs.getString("page."+id,"index.html");
-        web.loadUrl(new Uri.Builder().scheme("https").authority(host).path("/"+page).build().toString());
+        String start=new Uri.Builder().scheme("https").authority(host).path("/"+page).build().toString();
+        web.loadUrl(resume!=null && resume.startsWith("https://"+host+"/")?resume:start);
+        resume=null;
+        if(closed) web.onPause();
     }
     @Override public void onDestroyView() { clearViewer(); super.onDestroyView(); }
     private void hideFull() {
         if (fullView==null) return;
         shell.removeView(fullView); fullView=null; screen.setVisibility(View.VISIBLE);
+        host().setFull(full);
         fullCallback.onCustomViewHidden(); fullCallback=null;
     }
     boolean back() {
         if (fullView!=null) hideFull();
-        else if (web!=null && screen.getChildAt(0).getVisibility()==View.GONE) screen.getChildAt(0).setVisibility(View.VISIBLE);
+        else if (full) leaveFull();
         else if (web!=null && web.canGoBack()) web.goBack();
         else if (web!=null) home();
         else return false;

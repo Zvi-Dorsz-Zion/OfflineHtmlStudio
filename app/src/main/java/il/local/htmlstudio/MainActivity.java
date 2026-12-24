@@ -11,7 +11,7 @@ public class MainActivity extends Activity {
     private static final int CONTENT=0x560001;
     private final ArrayList<String> tabs=new ArrayList<>();
     private String active, closed;
-    private LinearLayout strip;
+    private LinearLayout strip, top;
     private HorizontalScrollView scroll;
     private Button menu;
     @Override public void onCreate(Bundle state) {
@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL); root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setBackgroundColor(0xff173835); root.setFitsSystemWindows(true);
-        LinearLayout bar=new LinearLayout(this);
+        LinearLayout bar=new LinearLayout(this); top=bar;
         strip=new LinearLayout(this); scroll=new HorizontalScrollView(this); scroll.addView(strip);
         bar.addView(scroll,new LinearLayout.LayoutParams(0,-2,1));
         bar.addView(action("＋","כרטיסייה חדשה",this::newTab));
@@ -62,14 +62,26 @@ public class MainActivity extends Activity {
             active=tabs.isEmpty()?null:tabs.get(Math.min(i,tabs.size()-1));
             if(active!=null) tx.show(tab(active));
         }
-        tx.commitNow();
+        tx.commitNow(); tab(id).setClosed(true);
         if(active==null) newTab(); else refresh();
     }
     private void menu() {
         PopupMenu m=new PopupMenu(this,menu);
         m.getMenu().add("פתיחה מחדש של כרטיסייה שנסגרה").setEnabled(closed!=null);
-        m.setOnMenuItemClickListener(item->{String id=closed;closed=null;tabs.add(id);select(id);return true;});
+        m.setOnMenuItemClickListener(item->{String id=closed;closed=null;tabs.add(id);select(id);tab(id).setClosed(false);return true;});
         m.show();
+    }
+    void setFull(boolean on) {
+        top.setVisibility(on?View.GONE:View.VISIBLE);
+        if(android.os.Build.VERSION.SDK_INT>=30) {
+            WindowInsetsController bars=getWindow().getInsetsController();
+            if(bars==null)return;
+            if(on) {
+                bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                bars.hide(WindowInsets.Type.systemBars());
+            } else bars.show(WindowInsets.Type.systemBars());
+        } else getWindow().getDecorView().setSystemUiVisibility(on?View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            |View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION:View.SYSTEM_UI_FLAG_VISIBLE);
     }
     void libraryChanged(String removed) {
         for(String id:tabs) tab(id).libraryChanged(removed);
@@ -88,7 +100,12 @@ public class MainActivity extends Activity {
         }
     }
     @Override protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);setIntent(intent);newTab();tab(active).openIncoming(intent);
+        super.onNewIntent(intent);
+        // The launcher also delivers its intent here when the app is already open.
+        if(!Intent.ACTION_VIEW.equals(intent.getAction()))return;
+        setIntent(intent);tab(active).leaveFull();
+        if(!tab(active).available())newTab();
+        tab(active).openIncoming(intent);
     }
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);state.putStringArrayList("tabs",new ArrayList<>(tabs));

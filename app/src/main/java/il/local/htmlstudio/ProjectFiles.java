@@ -8,6 +8,8 @@ import android.provider.DocumentsContract.Document;
 import android.webkit.MimeTypeMap;
 import android.webkit.WebResourceResponse;
 import java.io.*;
+import java.nio.*;
+import java.nio.charset.*;
 import java.util.*;
 import java.util.zip.*;
 
@@ -49,15 +51,61 @@ final class ProjectFiles {
         if (++count > MAX_ITEMS) throw new IOException("יותר מדי קבצים בפרויקט");
     }
 
+    // Names without the ZIP UTF-8 flag arrive through this charset, which keeps every raw byte
+    // in a private-use character so that entryName can tell them from names that were flagged.
+    private static final int RAW_BASE = 0xF700;
+    private static final Charset RAW = new Charset("x-studio-raw", null) {
+        @Override public boolean contains(Charset other) { return false; }
+        @Override public CharsetEncoder newEncoder() { throw new UnsupportedOperationException(); }
+        @Override public CharsetDecoder newDecoder() {
+            return new CharsetDecoder(this, 1, 1) {
+                @Override protected CoderResult decodeLoop(ByteBuffer in, CharBuffer out) {
+                    while (in.hasRemaining()) {
+                        if (!out.hasRemaining()) return CoderResult.OVERFLOW;
+                        int b = in.get() & 0xFF;
+                        out.put((char)(b < 0x80 ? b : RAW_BASE + b));
+                    }
+                    return CoderResult.UNDERFLOW;
+                }
+            };
+        }
+    };
+    static String entryName(String stored) {
+        byte[] bytes = new byte[stored.length()];
+        int dos = 0, windows = 0;
+        boolean raw = false;
+        for (int i = 0; i < bytes.length; i++) {
+            int c = stored.charAt(i), b = c - RAW_BASE;
+            if (b >= 0x80 && b <= 0xFF) raw = true;
+            else if (c < 0x80) b = c;
+            else return stored.replace('\\', '/');
+            if (b >= 0x80 && b <= 0x9A) dos++;
+            if (b >= 0xE0 && b <= 0xFA) windows++;
+            bytes[i] = (byte)b;
+        }
+        if (!raw) return stored.replace('\\', '/');
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString().replace('\\', '/');
+        } catch (CharacterCodingException ignored) { }
+        // Windows Explorer uses the Hebrew DOS code page. Some older tools use Windows-1255.
+        int first = windows > dos ? 0xE0 : 0x80;
+        StringBuilder name = new StringBuilder();
+        for (byte value : bytes) {
+            int b = value & 0xFF;
+            name.append(b < 0x80 ? (char)b : b >= first && b <= first + 26 ? (char)(0x05D0 + b - first) : '_');
+        }
+        return name.toString().replace('\\', '/');
+    }
+
     void zip(InputStream input, File root) throws IOException {
-        try (ZipInputStream zip = new ZipInputStream(input)) {
+        try (ZipInputStream zip = new ZipInputStream(input, RAW)) {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
                 item();
-                String name = entry.getName();
-                if (name.startsWith("/") || name.contains("\\") || Arrays.asList(name.split("/")).contains("..") || name.split("/").length > 96)
+                String name = entryName(entry.getName());
+                if (name.startsWith("/") || Arrays.asList(name.split("/")).contains("..") || name.split("/").length > 96)
                     throw new IOException("נתיב ZIP לא תקין");
-                if (entry.isDirectory() || name.startsWith("__MACOSX/")) continue;
+                if (name.endsWith("/") || name.startsWith("__MACOSX/")) continue;
                 copy(zip, child(root, name));
             }
         }

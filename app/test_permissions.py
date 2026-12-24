@@ -78,8 +78,8 @@ for _ in range(12):
 else:raise AssertionError("Saved CSV bytes missing")
 launch(one)
 find(["ספרייה"],True)
-assert len(find(["הסר StudioOne.html"]))==1
-find(["הסר StudioOne.html"],True);find(["הסר"],True)
-find(["הסר StudioTwo.html"])
+assert len(find(["אפשרויות StudioOne.html"]))==1
+find(["אפשרויות StudioOne.html"],True);find(["הסר"],True);find(["ביטול"]);find(["הסר"],True)
+find(["אפשרויות StudioTwo.html"])
 assert "StudioOne.html" in adb("shell","content","query","--uri",one,"--projection","_display_name")
 print("Verified runtime permissions across projects, CSV export, single library record, and preservation of source")
