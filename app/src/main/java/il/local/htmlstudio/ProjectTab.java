@@ -389,8 +389,14 @@ public class ProjectTab extends Fragment {
     }
     private LinearLayout banner(Button action,Runnable hide) {
         LinearLayout row=new LinearLayout(host());
-        row.addView(action,new LinearLayout.LayoutParams(0,-2,1));
-        row.addView(button("הסתר",false,hide));
+        Button close=button("הסתר",false,hide);
+        for(Button b:new Button[]{action,close}) {
+            // Narrow screens may show both messages, so they stay lower than ordinary buttons.
+            b.setTextSize(14); b.setMinHeight(0); b.setMinimumHeight(0); b.setMinWidth(0); b.setMinimumWidth(0);
+            b.setPadding(dp(10),0,dp(10),0); b.setSingleLine(); b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        }
+        row.addView(action,new LinearLayout.LayoutParams(0,dp(40),1));
+        row.addView(close,new LinearLayout.LayoutParams(-2,dp(40)));
         row.setVisibility(View.GONE); screen.addView(row);
         return row;
     }

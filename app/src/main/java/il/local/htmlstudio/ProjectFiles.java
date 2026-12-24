@@ -207,10 +207,18 @@ final class ProjectFiles {
         if (partial) headers.put("Content-Range", "bytes " + start + "-" + end + "/" + size);
         InputStream body = null;
         if (!head) {
-            FileInputStream file = new FileInputStream(f);
-            file.getChannel().position(start);
-            body = new FilterInputStream(file) {
-                long left = length;
+            // WebView skips to the start of the requested range by itself, so the stream begins
+            // at the start of the file and only its end is limited here.
+            final long limit = end + 1;
+            body = new FilterInputStream(new FileInputStream(f)) {
+                long left = limit;
+                @Override public int available() { return (int)Math.min(Integer.MAX_VALUE, left); }
+                @Override public long skip(long n) throws IOException {
+                    long skipped = super.skip(Math.max(0, Math.min(n, left)));
+                    left -= skipped;
+                    return skipped;
+                }
+                @Override public boolean markSupported() { return false; }
                 @Override public int read(byte[] b, int off, int len) throws IOException {
                     if (left == 0) return -1;
                     int n = super.read(b, off, (int)Math.min(len, left));
