@@ -1,5 +1,8 @@
 https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js	three.min.js
 https://code.jquery.com/jquery-3.7.1.min.js	jquery.min.js
+https://cdn.jsdelivr.net/npm/jquery@3.7.1	jquery.min.js
+https://cdn.jsdelivr.net/npm/chart.js@4.4.9	chart.umd.min.js
+https://cdn.jsdelivr.net/npm/leaflet@1.9.4	leaflet.js
 https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js	chart.umd.min.js
 https://unpkg.com/leaflet@1.9.4/dist/leaflet.js	leaflet.js
 https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js	leaflet.js

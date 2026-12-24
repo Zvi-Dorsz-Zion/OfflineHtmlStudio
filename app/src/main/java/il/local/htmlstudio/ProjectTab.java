@@ -424,16 +424,26 @@ public class ProjectTab extends Fragment {
         String[] labels=new String[urls.length];
         for(int i=0;i<urls.length;i++) labels[i]=OfflineLibraries.label(urls[i]);
         new AlertDialog.Builder(host()).setTitle("בחירת ספרייה חסרה").setItems(labels,(d,i)->{
-            pendingLibrary=urls[i]; pick(PICK_LIBRARY);
+            String url=urls[i];
+            LibraryCatalog.Entry near=libraries==null?null:libraries.near(url);
+            if(near==null) {pendingLibrary=url; pick(PICK_LIBRARY); return;}
+            new AlertDialog.Builder(host()).setTitle("גרסה קרובה כלולה באפליקציה")
+                .setMessage(OfflineLibraries.label(url)+"\n\nאפשר להשתמש בגרסה "+near.version+" שכלולה באפליקציה. אם הדף מגדיר בדיקת integrity לקובץ, הדפדפן יקבל רק את הגרסה המדויקת.")
+                .setPositiveButton("שימוש בגרסה "+near.version,(a,b)->attachLibrary(url,null))
+                .setNeutralButton("בחירת קובץ",(a,b)->{pendingLibrary=url; pick(PICK_LIBRARY);})
+                .setNegativeButton("ביטול",null).show();
         }).setNegativeButton("ביטול",null).show();
     }
     private void attachLibrary(String url,Uri source) {
         Activity activity=host();
         OfflineLibraries target=libraries;
         new Thread(()->{
-            try(InputStream in=activity.getContentResolver().openInputStream(source)) {
-                if(in==null) throw new IOException("הקובץ אינו זמין");
-                target.attach(url,in);
+            try {
+                if(source==null) target.attachNear(url);
+                else try(InputStream in=activity.getContentResolver().openInputStream(source)) {
+                    if(in==null) throw new IOException("הקובץ אינו זמין");
+                    target.attach(url,in);
+                }
                 activity.runOnUiThread(()->{if(libraries==target && web!=null) web.reload();});
             } catch(Exception e) {
                 activity.runOnUiThread(()->{if(isAdded() && libraries==target) alert("הצירוף נכשל",e.getMessage());});

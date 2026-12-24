@@ -77,7 +77,7 @@ namespace HtmlStudio {
                     ConfigureBrowser();
                     status.Text = "מוכן לעבודה מקומית";
                     if (initial != null && !IsDisposed) await OpenProject(initial);
-                } catch (Exception e) { ShowError("אתחול מנוע התצוגה נכשל. ניתן להפעיל את חבילת ההתקנה האופליינית.\n" + e.Message); }
+                } catch (Exception e) { ShowError("אתחול מנוע התצוגה נכשל. אם WebView2 אינו מותקן במחשב, אפשר להשתמש בגרסה הניידת המלאה או בחבילת ההתקנה האופליינית.\n" + e.Message); }
         }
         protected override void Dispose(bool disposing) {
             if(disposing) { StopWatch(); refresh.Dispose(); view.Dispose(); if(project!=null) project.Dispose(); }
@@ -352,12 +352,24 @@ namespace HtmlStudio {
             var current=project;
             using(var dialog=new Form {Text="ספריות חסרות",Width=780,Height=300,StartPosition=FormStartPosition.CenterParent})
             using(var list=new ListBox {Dock=DockStyle.Fill,HorizontalScrollbar=true})
-            using(var ok=new Button {Text="בחר קובץ מקומי",Dock=DockStyle.Bottom,DialogResult=DialogResult.OK}) {
+            using(var ok=new Button {Text="בחר קובץ מקומי",Dock=DockStyle.Bottom,Height=34,DialogResult=DialogResult.OK})
+            using(var builtin=new Button {Dock=DockStyle.Bottom,Height=34,DialogResult=DialogResult.Yes}) {
                 var urls=missing.ToArray();
-                list.Items.AddRange(urls.Select(OfflineLibraries.Label).Cast<object>().ToArray()); list.SelectedIndex=0;
-                dialog.Controls.Add(list); dialog.Controls.Add(ok); dialog.AcceptButton=ok;
-                if(dialog.ShowDialog(this)!=DialogResult.OK || list.SelectedItem==null) return;
+                list.Items.AddRange(urls.Select(OfflineLibraries.Label).Cast<object>().ToArray());                 list.SelectedIndexChanged+=(s,e)=>{
+                    var near=list.SelectedIndex<0?null:OfflineLibraries.Near(urls[list.SelectedIndex]);
+                    builtin.Visible=near!=null;
+                    if(near!=null) builtin.Text="השתמש בגרסה "+near.Version+" הכלולה בתוכנה (לא יתאים אם הדף מגדיר בדיקת integrity)";
+                };
+                list.SelectedIndex=0;
+                dialog.Controls.Add(list); dialog.Controls.Add(builtin); dialog.Controls.Add(ok); dialog.AcceptButton=ok;
+                var answer=dialog.ShowDialog(this);
+                if((answer!=DialogResult.OK && answer!=DialogResult.Yes) || list.SelectedItem==null || project!=current) return;
                 string url=urls[list.SelectedIndex];
+                if(answer==DialogResult.Yes) {
+                    try { OfflineLibraries.AttachNear(data,current.Host,url); Reload(); }
+                    catch(Exception err) { ShowError(err.Message); }
+                    return;
+                }
                 using(var file=new OpenFileDialog {Filter="קובצי ספרייה|*.js;*.mjs;*.css|כל הקבצים|*.*"}) {
                     if(file.ShowDialog(this)!=DialogResult.OK || project!=current) return;
                     try { OfflineLibraries.Attach(data,current.Host,url,file.FileName); Reload(); }

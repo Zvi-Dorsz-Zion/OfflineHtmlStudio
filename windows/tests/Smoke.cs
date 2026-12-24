@@ -49,6 +49,10 @@ static class Smoke {
         if(!File.Exists(Path.Combine(extracted,"דף ראשי.html")) || !File.Exists(Path.Combine(extracted,"תמונות","ציור.css"))) return 1;
         ((IDisposable)opened).Dispose();
         File.AppendAllText(result,"Hebrew names from an Explorer ZIP"+Environment.NewLine);
+        var program=app.GetType("HtmlStudio.Program");
+        string remembered=(string)program.GetMethod("Remember",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{site});
+        if((string)program.GetMethod("Restore",BindingFlags.Static|BindingFlags.NonPublic).Invoke(null,new object[]{remembered})!=site) return 1;
+        File.AppendAllText(result,"recent path in Hebrew"+Environment.NewLine);
         Application.EnableVisualStyles();
         studio=app.GetType("HtmlStudio.Studio");
         form=(Form)Activator.CreateInstance(studio,flags,null,new object[]{Path.Combine(root,"profile"),site},null);
@@ -142,12 +146,27 @@ static class Smoke {
                 foreach(string url in addresses)
                     await core.ExecuteScriptAsync("var s=document.createElement('script');s.src='"+url+"';document.head.appendChild(s)");
                 await Until(async ()=>await core.ExecuteScriptAsync("window.jQuery && jQuery.fn.jquery==='3.7.1' && window.L && L.version==='1.9.4' && window.Chart && Chart.version==='4.4.9'")=="true","bundled scripting libraries");
+                await core.ExecuteScriptAsync("window.Chart=null;var u=document.createElement('script');u.src='https://cdn.jsdelivr.net/npm/chart.js';document.head.appendChild(u)");
+                await Until(async ()=>await core.ExecuteScriptAsync("!!window.Chart && Chart.version==='4.4.9'")=="true","address without a version");
+                string wanted="https://cdn.jsdelivr.net/npm/leaflet@1.9.2/dist/leaflet.js";
+                await core.ExecuteScriptAsync("window.L=null;"+script.Replace(libraryUrl,wanted));
+                await Until(()=>Task.FromResult(missing.Contains(wanted)),"another exact version is reported");
+                activeProject=Field("project");
+                app.GetType("HtmlStudio.OfflineLibraries").GetMethod("AttachNear",BindingFlags.Static|BindingFlags.NonPublic)
+                    .Invoke(null,new object[]{Field("data"),activeProject.GetType().GetField("Host").GetValue(activeProject),wanted});
+                await core.ExecuteScriptAsync(script.Replace(libraryUrl,wanted));
+                await Until(async ()=>await core.ExecuteScriptAsync("!!window.L && L.version==='1.9.4'")=="true","approved near version");
                 string extendedUrl="https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js";
                 if(app.GetManifestResourceInfo("offline.libraries.json")!=null) {
                     await core.ExecuteScriptAsync("var d=document.createElement('script');d.src='"+extendedUrl+"';document.head.appendChild(d)");
                     await Until(async ()=>await core.ExecuteScriptAsync("window.d3 && d3.sum([2,3,5])===10")=="true","extended D3 calculation");
                     await core.ExecuteScriptAsync("fetch('https://unpkg.com/katex@0.19.1/dist/fonts/KaTeX_Main-Regular.woff2').then(async r=>window.fontOK=r.headers.get('Content-Type').startsWith('font/woff2') && (await r.arrayBuffer()).byteLength>1000)");
                     await Until(async ()=>await core.ExecuteScriptAsync("window.fontOK===true")=="true","extended font loaded offline");
+                    await core.ExecuteScriptAsync("for(const h of ['https://fonts.googleapis.com/css2?family=Heebo:wght@400;700&family=David+Libre&display=swap','https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css','https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css']){const l=document.createElement('link');l.rel='stylesheet';l.href=h;document.head.appendChild(l)}"+
+                        "for(const s of ['https://cdn.tailwindcss.com','https://unpkg.com/@babel/standalone/babel.min.js','https://unpkg.com/lucide@latest','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js']){const e=document.createElement('script');e.src=s;document.head.appendChild(e)}");
+                    await Until(async ()=>await core.ExecuteScriptAsync("!!(window.tailwind && window.Babel && window.lucide && window.XLSX && window.Alpine)")=="true","Tailwind, Babel, Lucide, SheetJS and Alpine");
+                    await core.ExecuteScriptAsync("Promise.all([document.fonts.load('700 16px Heebo','\u05d0'),document.fonts.load('16px \"David Libre\"','\u05d0'),document.fonts.load('900 16px \"Font Awesome 6 Free\"','\uf015')]).then(r=>window.families=r.map(x=>x.length).join())");
+                    await Until(async ()=>await core.ExecuteScriptAsync("window.families")=="\"1,1,1\"","Hebrew fonts and icons");
                 } else {
                     await core.ExecuteScriptAsync("var d=document.createElement('script');d.src='"+extendedUrl+"';document.head.appendChild(d)");
                     await Until(()=>Task.FromResult(missing.Contains(extendedUrl)),"regular edition excludes extended catalog");

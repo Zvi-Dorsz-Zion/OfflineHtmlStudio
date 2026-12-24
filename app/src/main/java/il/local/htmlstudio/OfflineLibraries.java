@@ -16,17 +16,37 @@ import java.util.*;
 final class OfflineLibraries {
     private final AssetManager assets;
     private final File folder;
-    private final Map<String,String> catalog=new HashMap<>();
+    private final LibraryCatalog catalog;
+    private static LibraryCatalog shared;
 
     OfflineLibraries(Context context,String project) throws IOException {
         assets=context.getAssets();
         folder=directory(context,project);
-        try(BufferedReader reader=new BufferedReader(new InputStreamReader(assets.open("offline/catalog.tsv"),StandardCharsets.UTF_8))) {
-            String line;
-            while((line=reader.readLine())!=null) {
-                String[] fields=line.split("\\t");
-                catalog.put(fields[0],fields[1]);
-            }
+        catalog=load(assets);
+    }
+    private static synchronized LibraryCatalog load(AssetManager assets) throws IOException {
+        if(shared==null) try(BufferedReader reader=new BufferedReader(new InputStreamReader(assets.open("offline/catalog.tsv"),StandardCharsets.UTF_8))) {
+            shared=new LibraryCatalog(reader);
+        }
+        return shared;
+    }
+    LibraryCatalog.Entry near(String url) {return catalog.near(url);}
+    void attachNear(String url) throws IOException {
+        LibraryCatalog.Entry entry=catalog.near(url);
+        if(entry==null) throw new IOException("הספרייה אינה כלולה באפליקציה");
+        try(InputStream in=assets.open("offline/"+entry.file)) {attach(url,in);}
+    }
+    private static String mime(String file) {
+        switch(file.substring(file.lastIndexOf('.')+1)) {
+            case "css": return "text/css";
+            case "json": return "application/json";
+            case "woff2": return "font/woff2";
+            case "woff": return "font/woff";
+            case "ttf": return "font/ttf";
+            case "png": return "image/png";
+            case "gif": return "image/gif";
+            case "svg": return "image/svg+xml";
+            default: return "application/javascript";
         }
     }
     static File directory(Context context,String project) {
@@ -49,8 +69,9 @@ final class OfflineLibraries {
         String dest=req.getRequestHeaders().get("Sec-Fetch-Dest");
         if(path==null) return null;
         path=path.toLowerCase(Locale.ROOT);
-        if(path.endsWith(".css") || "style".equals(dest)) return "text/css";
-        if(path.endsWith(".js") || path.endsWith(".mjs") || "script".equals(dest)) return "application/javascript";
+        String accept=req.getRequestHeaders().get("Accept"), url=req.getUrl().toString();
+        if(path.endsWith(".css") || "style".equals(dest) || (accept!=null && accept.startsWith("text/css")) || LibraryCatalog.fontStyles(url)) return "text/css";
+        if(path.endsWith(".js") || path.endsWith(".mjs") || "script".equals(dest) || LibraryCatalog.knownScript(url)) return "application/javascript";
         return null;
     }
     private File local(String url) {
@@ -69,17 +90,21 @@ final class OfflineLibraries {
     }
     WebResourceResponse open(WebResourceRequest req,String origin,String mime) throws IOException {
         String url=req.getUrl().toString();
-        String file=catalog.get(url);
+        // A file the user attached to this project takes precedence over a bundled one.
+        File path=local(url);
+        String file=catalog.find(url);
+        List<String> fonts=catalog.fonts(url);
         InputStream in;
-        if(file!=null) {
-            mime=file.endsWith(".woff2")?"font/woff2":file.endsWith(".woff")?"font/woff":file.endsWith(".ttf")?"font/ttf":file.endsWith(".css")?"text/css":file.endsWith(".png")?"image/png":"application/javascript";
+        if(mime!=null && path.isFile()) in=new FileInputStream(path);
+        else if(file!=null) {
+            mime=mime(file);
             in=assets.open("offline/"+file);
-        } else {
-            if(mime==null) return null;
-            File path=local(url);
-            if(!path.isFile()) return null;
-            in=new FileInputStream(path);
-        }
+        } else if(!fonts.isEmpty()) {
+            mime="text/css";
+            ArrayList<InputStream> parts=new ArrayList<>();
+            for(String font:fonts) parts.add(assets.open("offline/"+font));
+            in=new SequenceInputStream(Collections.enumeration(parts));
+        } else return null;
         if("HEAD".equals(req.getMethod())) {in.close(); in=new ByteArrayInputStream(new byte[0]);}
         Map<String,String> headers=new HashMap<>();
         headers.put("Access-Control-Allow-Origin",origin);
